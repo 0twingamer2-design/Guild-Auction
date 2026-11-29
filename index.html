@@ -19,6 +19,10 @@
     --green:     #3dff9b;
     --text:      #d0d8f0;
     --muted:     #5a6488;
+    --bigred:    #ff3b3b;
+    --bigblue:   #3b8bff;
+    --smred:     #ff8a8a;
+    --smblue:    #8ac1ff;
     --album:     #b06dff;
     --fragment:  #ff8c2a;
     --white-f:   #a8d8ff;
@@ -533,6 +537,10 @@
     content: '';
     position: absolute; top: 0; left: 0; right: 0; height: 2px;
   }
+  .card.bigred::before   { background: var(--bigred); }
+  .card.bigblue::before  { background: var(--bigblue); }
+  .card.smred::before    { background: var(--smred); }
+  .card.smblue::before   { background: var(--smblue); }
   .card.album::before    { background: var(--album); }
   .card.fragment::before { background: var(--fragment); }
   .card.white-f::before  { background: var(--white-f); }
@@ -547,6 +555,10 @@
     margin-bottom: 10px;
     display: flex; align-items: center; gap: 6px;
   }
+  .card.bigred .card-label   { color: var(--bigred); }
+  .card.bigblue .card-label  { color: var(--bigblue); }
+  .card.smred .card-label    { color: var(--smred); }
+  .card.smblue .card-label   { color: var(--smblue); }
   .card.album .card-label    { color: var(--album); }
   .card.fragment .card-label { color: var(--fragment); }
   .card.white-f .card-label  { color: var(--white-f); }
@@ -689,6 +701,10 @@
     font-size: 17px; padding: 2px 6px; border-radius: 3px;
     font-family: 'Inter', sans-serif; font-weight: 600; letter-spacing: .5px;
   }
+  .tag-bigred  { background: rgba(255,59,59,.15);   color: var(--bigred); }
+  .tag-bigblue { background: rgba(59,139,255,.15);  color: var(--bigblue); }
+  .tag-smred   { background: rgba(255,138,138,.15); color: var(--smred); }
+  .tag-smblue  { background: rgba(138,193,255,.15); color: var(--smblue); }
   .tag-album  { background: rgba(176,109,255,.15); color: var(--album); }
   .tag-frag   { background: rgba(255,140,42,.15);  color: var(--fragment); }
   .tag-whitef { background: rgba(168,216,255,.15); color: var(--white-f); }
@@ -1274,6 +1290,26 @@
 
     <div class="sec-title">Reward Configuration</div>
     <div class="config-grid">
+      <div class="card bigblue">
+        <div class="card-label">🔵 Big Blue Starcore</div>
+        <div class="input-row"><label>Total</label><input type="number" id="total-bigb" value="0" min="0" onchange="autoSave()"></div>
+        <div class="input-row"><label>Limit</label><input type="number" id="limit-bigb" value="1" min="1" class="limit-input" onchange="autoSave()"> <span style="font-size:11px;color:var(--muted)">per player</span></div>
+      </div>
+      <div class="card bigred">
+        <div class="card-label">🔴 Big Red Starcore</div>
+        <div class="input-row"><label>Total</label><input type="number" id="total-bigr" value="0" min="0" onchange="autoSave()"></div>
+        <div class="input-row"><label>Limit</label><input type="number" id="limit-bigr" value="1" min="1" class="limit-input" onchange="autoSave()"> <span style="font-size:11px;color:var(--muted)">per player</span></div>
+      </div>
+      <div class="card smblue">
+        <div class="card-label">🔵 Small Blue Starcore</div>
+        <div class="input-row"><label>Total</label><input type="number" id="total-smb" value="0" min="0" onchange="autoSave()"></div>
+        <div class="input-row"><label>Limit</label><input type="number" id="limit-smb" value="1" min="1" class="limit-input" onchange="autoSave()"> <span style="font-size:11px;color:var(--muted)">per player</span></div>
+      </div>
+      <div class="card smred">
+        <div class="card-label">🔴 Small Red Starcore</div>
+        <div class="input-row"><label>Total</label><input type="number" id="total-smr" value="0" min="0" onchange="autoSave()"></div>
+        <div class="input-row"><label>Limit</label><input type="number" id="limit-smr" value="1" min="1" class="limit-input" onchange="autoSave()"> <span style="font-size:11px;color:var(--muted)">per player</span></div>
+      </div>
       <div class="card album">
         <div class="card-label">🃏 Card Albums</div>
         <div class="input-row"><label>Total</label><input type="number" id="total-album" value="34" min="0" onchange="autoSave()"></div>
@@ -1423,11 +1459,13 @@ const REF_QUEUE   = doc(db, 'queue',   'data');   // Today's participants (from 
 // ─────────────────────────────────────────────
 //  Constants
 // ─────────────────────────────────────────────
-const TYPES      = ['album','frag','wf','bf'];
-const TYPE_LABEL = { album:'Card Album', frag:'Fragment Pack', wf:'White Feather', bf:'Black Feather' };
-const TYPE_TAG   = { album:'tag-album',  frag:'tag-frag',     wf:'tag-whitef',    bf:'tag-blackf'  };
-const TYPE_EMOJI = { album:'🃏', frag:'💎', wf:'🪶 W', bf:'🪶 B' };
-const TYPE_PRICE = { album:800, frag:1000, wf:80, bf:80 };
+const TYPES      = ['bigb','bigr','smb','smr','album','frag','wf','bf'];
+const TYPE_LABEL = { bigr:'Big Red Starcore', bigb:'Big Blue Starcore', smr:'Small Red Starcore', smb:'Small Blue Starcore', album:'Card Album', frag:'Fragment Pack', wf:'White Feather', bf:'Black Feather' };
+const TYPE_TAG   = { bigr:'tag-bigred', bigb:'tag-bigblue', smr:'tag-smred', smb:'tag-smblue', album:'tag-album',  frag:'tag-frag',     wf:'tag-whitef',    bf:'tag-blackf'  };
+const TYPE_EMOJI = { bigr:'🔴 Big', bigb:'🔵 Big', smr:'🔴 Sm', smb:'🔵 Sm', album:'🃏', frag:'💎', wf:'🪶 W', bf:'🪶 B' };
+const TYPE_PRICE = { bigr:100, bigb:100, smr:20, smb:20, album:800, frag:1000, wf:80, bf:80 };
+
+const emptyTotals = () => Object.fromEntries(TYPES.map(t => [t, 0]));
 
 const DEFAULT_PW = 'admin1234';
 // ─────────────────────────────────────────────
@@ -1491,7 +1529,7 @@ function buildEffectiveData() {
   // Rebuild playerData
   const playerData = {};
   for (let p = 0; p < cfg.players; p++)
-    playerData[p] = { items: [], totals: { album:0, frag:0, wf:0, bf:0 } };
+    playerData[p] = { items: [], totals: emptyTotals() };
   items.forEach((t, origIdx) => {
     const p = assignments[origIdx];
     if (p === null || p === undefined) return;         // not assigned to main player
@@ -1506,7 +1544,7 @@ function buildEffectiveData() {
   // Rebuild fillinData
   const fillinData = {};
   for (let p = 0; p < cfg.fillin; p++)
-    fillinData[p] = { items: [], totals: { album:0, frag:0, wf:0, bf:0 } };
+    fillinData[p] = { items: [], totals: emptyTotals() };
   items.forEach((t, origIdx) => {
     const fp = fillinAssign ? fillinAssign[origIdx] : undefined;
     if (fp === null || fp === undefined) return;
@@ -1545,8 +1583,8 @@ function renderBuyoutGrid() {
   const badge = document.getElementById('buyout-count-badge');
   if (!grid) return;
 
-  const TYPE_SHORT = { album:'Album', frag:'Frag', wf:'W.Feather', bf:'B.Feather' };
-  const TYPE_COLOR = { album:'var(--album)', frag:'var(--fragment)', wf:'var(--white-f)', bf:'var(--black-f)' };
+  const TYPE_SHORT = { bigr:'Big Red', bigb:'Big Blue', smr:'Sm Red', smb:'Sm Blue', album:'Album', frag:'Frag', wf:'W.Feather', bf:'B.Feather' };
+  const TYPE_COLOR = { bigr:'var(--bigred)', bigb:'var(--bigblue)', smr:'var(--smred)', smb:'var(--smblue)', album:'var(--album)', frag:'var(--fragment)', wf:'var(--white-f)', bf:'var(--black-f)' };
 
   grid.innerHTML = items.map((t, idx) => {
     const loc    = itemLocation(idx);   // original page/slot (for the label)
@@ -1658,12 +1696,20 @@ window.changePassword = async function() {
 function getConfig() {
   return {
     totals: {
+      bigr:  +document.getElementById('total-bigr').value  || 0,
+      bigb:  +document.getElementById('total-bigb').value  || 0,
+      smr:   +document.getElementById('total-smr').value   || 0,
+      smb:   +document.getElementById('total-smb').value   || 0,
       album: +document.getElementById('total-album').value || 0,
       frag:  +document.getElementById('total-frag').value  || 0,
       wf:    +document.getElementById('total-wf').value    || 0,
       bf:    +document.getElementById('total-bf').value    || 0,
     },
     limits: {
+      bigr:  +document.getElementById('limit-bigr').value  || 1,
+      bigb:  +document.getElementById('limit-bigb').value  || 1,
+      smr:   +document.getElementById('limit-smr').value   || 1,
+      smb:   +document.getElementById('limit-smb').value   || 1,
       album: +document.getElementById('limit-album').value || 1,
       frag:  +document.getElementById('limit-frag').value  || 1,
       wf:    +document.getElementById('limit-wf').value    || 1,
@@ -1683,14 +1729,13 @@ async function loadConfigToForm() {
     const snap = await getDoc(REF_CONFIG);
     if (!snap.exists()) return;
     const cfg = snap.data();
-    document.getElementById('total-album').value  = cfg.totals.album;
-    document.getElementById('total-frag').value   = cfg.totals.frag;
-    document.getElementById('total-wf').value     = cfg.totals.wf;
-    document.getElementById('total-bf').value     = cfg.totals.bf;
-    document.getElementById('limit-album').value  = cfg.limits.album;
-    document.getElementById('limit-frag').value   = cfg.limits.frag;
-    document.getElementById('limit-wf').value     = cfg.limits.wf;
-    document.getElementById('limit-bf').value     = cfg.limits.bf;
+    // Older saved configs don't have the Starcore fields -> fall back to defaults
+    for (const t of TYPES) {
+      const tot = document.getElementById('total-' + t);
+      const lim = document.getElementById('limit-' + t);
+      if (cfg.totals && cfg.totals[t] != null) tot.value = cfg.totals[t];
+      if (cfg.limits && cfg.limits[t] != null) lim.value = cfg.limits[t];
+    }
     document.getElementById('num-players').value  = cfg.players;
     document.getElementById('num-fillin').value   = cfg.fillin;
   } catch(e) { console.error('loadConfigToForm', e); }
@@ -1723,7 +1768,7 @@ function buildItemList(totals) {
 
 function distribute(items, numPlayers, limits) {
   const assignments = new Array(items.length).fill(null);
-  const typeItemIdx = { album:[], frag:[], wf:[], bf:[] };
+  const typeItemIdx = Object.fromEntries(TYPES.map(t => [t, []]));
   items.forEach((t, idx) => typeItemIdx[t].push(idx));
   for (const t of TYPES) {
     const idxList = typeItemIdx[t];
@@ -1737,13 +1782,13 @@ function distribute(items, numPlayers, limits) {
 }
 
 function distributeFillin(items, assignments, numFillin, limits) {
-  const overflowByType = { album:[], frag:[], wf:[], bf:[] };
+  const overflowByType = Object.fromEntries(TYPES.map(t => [t, []]));
   items.forEach((t, idx) => { if (assignments[idx] === null) overflowByType[t].push(idx); });
   const fillinAssign = new Array(items.length).fill(null);
   if (numFillin <= 0) return { fillinAssign, needed: 0 };
   const given = {};
   for (let fp = 0; fp < numFillin; fp++)
-    given[fp] = { album:0, frag:0, wf:0, bf:0 };
+    given[fp] = emptyTotals();
   for (const t of TYPES) {
     const idxList = overflowByType[t];
     if (!idxList.length) continue;
@@ -1838,7 +1883,7 @@ window.doSearch = async function() {
   }
 
   // Build result card
-  const totalGold = TYPES.reduce((s, t) => s + pd.totals[t] * TYPE_PRICE[t], 0);
+  const totalGold = TYPES.reduce((s, t) => s + (pd.totals[t]||0) * TYPE_PRICE[t], 0);
   const roleBadge = isFillin
     ? `<span class="result-role-badge badge-fillin">Fill-in Player</span>`
     : `<span class="result-role-badge badge-main">Main Player</span>`;
@@ -1885,8 +1930,8 @@ window.doSearch = async function() {
   // Totals chips (from effective data)
   let totChips = '';
   for (const t of TYPES) {
-    if (pd.totals[t] > 0)
-      totChips += `<span class="item-tag ${TYPE_TAG[t]}">${TYPE_EMOJI[t]} ×${pd.totals[t]}</span>`;
+    if ((pd.totals[t]||0) > 0)
+      totChips += `<span class="item-tag ${TYPE_TAG[t]}">${TYPE_EMOJI[t]} ×${(pd.totals[t]||0)}</span>`;
   }
   if (!totChips) totChips = '<span style="color:var(--muted);font-size:13px;">No items</span>';
 
@@ -1956,7 +2001,7 @@ window.generate = async function() {
   // Build playerData & fillinData objects (serialisable)
   const playerData = {};
   for (let p = 0; p < cfg.players; p++)
-    playerData[p] = { items: [], totals: { album:0, frag:0, wf:0, bf:0 } };
+    playerData[p] = { items: [], totals: emptyTotals() };
   items.forEach((t, idx) => {
     const p = assignments[idx];
     if (p !== null) {
@@ -1967,7 +2012,7 @@ window.generate = async function() {
 
   const fillinData = {};
   for (let p = 0; p < cfg.fillin; p++)
-    fillinData[p] = { items: [], totals: { album:0, frag:0, wf:0, bf:0 } };
+    fillinData[p] = { items: [], totals: emptyTotals() };
   items.forEach((t, idx) => {
     const fp = fillinAssign[idx];
     if (fp !== null && fp !== undefined) {
@@ -2038,7 +2083,7 @@ function renderAdminTables({ playerData: _pd, fillinData: _fd, cfg, items, assig
 
   document.getElementById('info-bar').innerHTML =
     `📋 Total: ${totalItems} items · ${totalPages} pages · ${cfg.players} main + ${cfg.fillin} fill-in players &nbsp;|&nbsp; ` +
-    `🃏 ${cfg.totals.album} &nbsp; 💎 ${cfg.totals.frag} &nbsp; 🪶W ${cfg.totals.wf} &nbsp; 🪶B ${cfg.totals.bf}`;
+    `🔵B ${cfg.totals.bigb||0} &nbsp; 🔴B ${cfg.totals.bigr||0} &nbsp; 🔵S ${cfg.totals.smb||0} &nbsp; 🔴S ${cfg.totals.smr||0} &nbsp; 🃏 ${cfg.totals.album} &nbsp; 💎 ${cfg.totals.frag} &nbsp; 🪶W ${cfg.totals.wf} &nbsp; 🪶B ${cfg.totals.bf}`;
 
   buildPlayerRows(playerData, cfg.players, 'P', '', document.getElementById('player-tbody'));
 
@@ -2132,9 +2177,9 @@ function buildPlayerRows(playerData, numPlayers, label, cssClass, tbody) {
     let totalGold = 0;
     let totHtml   = '<div class="total-cell">';
     for (const t of TYPES) {
-      if (pd.totals[t] > 0) {
-        totalGold += pd.totals[t] * TYPE_PRICE[t];
-        totHtml += `<span class="item-tag ${TYPE_TAG[t]}" style="margin-right:4px;display:inline-block;margin-bottom:3px;">${TYPE_EMOJI[t]} ×${pd.totals[t]}</span>`;
+      if ((pd.totals[t]||0) > 0) {
+        totalGold += (pd.totals[t]||0) * TYPE_PRICE[t];
+        totHtml += `<span class="item-tag ${TYPE_TAG[t]}" style="margin-right:4px;display:inline-block;margin-bottom:3px;">${TYPE_EMOJI[t]} ×${(pd.totals[t]||0)}</span>`;
       }
     }
     if (Object.values(pd.totals).every(v => v === 0)) totHtml += '<span style="color:var(--muted)">—</span>';
@@ -2181,6 +2226,10 @@ window.exportCSV = function exportCSV() {
   blank();
   row(['REWARDS SUMMARY','','','']);
   row(['Item','Total','Limit / Player','Price (gold)']);
+  row(['Big Blue Starcore',  cfg.totals.bigb||0, cfg.limits.bigb||1, TYPE_PRICE.bigb]);
+  row(['Big Red Starcore',   cfg.totals.bigr||0, cfg.limits.bigr||1, TYPE_PRICE.bigr]);
+  row(['Small Blue Starcore',cfg.totals.smb||0,  cfg.limits.smb||1,  TYPE_PRICE.smb]);
+  row(['Small Red Starcore', cfg.totals.smr||0,  cfg.limits.smr||1,  TYPE_PRICE.smr]);
   row(['Card Album',    cfg.totals.album, cfg.limits.album, 800]);
   row(['Fragment Pack', cfg.totals.frag,  cfg.limits.frag,  1000]);
   row(['White Feather', cfg.totals.wf,    cfg.limits.wf,    80]);
@@ -2194,7 +2243,7 @@ window.exportCSV = function exportCSV() {
     let grandTotal = 0;
     for (let p = 0; p < count; p++) {
       const pd = data[p]; if (!pd) continue;
-      const gold = TYPES.reduce((sum, t) => sum + pd.totals[t] * TYPE_PRICE[t], 0);
+      const gold = TYPES.reduce((sum, t) => sum + (pd.totals[t]||0) * TYPE_PRICE[t], 0);
       grandTotal += gold;
       const byPage = {};
       for (const item of pd.items) {
