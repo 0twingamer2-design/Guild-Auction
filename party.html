@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RO Classic — Guild Party Planner</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Sarabun:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#0a0c14; --bg2:#0f1220; --bg3:#161a2e; --border:#2a3060;
+    --gold:#c8952a; --gold2:#f5c842; --cyan:#3de8e8; --purple:#9b6dff;
+    --red:#ff4f6e; --green:#3dff9b; --orange:#ff8c2a; --blue:#3b8bff;
+    --text:#d0d8f0; --muted:#5a6488;
+  }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:var(--bg); color:var(--text);
+    font-family:'Inter','Sarabun',sans-serif; font-size:15px;
+    min-height:100vh; overflow-x:hidden;
+  }
+  body::before {
+    content:''; position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(42,48,96,0.18) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(42,48,96,0.18) 1px, transparent 1px);
+    background-size:40px 40px;
+  }
+  .wrap { position:relative; z-index:1; max-width:1400px; margin:0 auto; padding:0 20px 80px; }
+
+  /* Header */
+  header { text-align:center; padding:32px 0 26px; border-bottom:1px solid var(--border); margin-bottom:26px; position:relative; }
+  header::after { content:''; position:absolute; bottom:-1px; left:50%; transform:translateX(-50%); width:200px; height:2px; background:linear-gradient(90deg,transparent,var(--gold2),transparent); }
+  .title-sub { font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:4px; color:var(--cyan); text-transform:uppercase; margin-bottom:8px; }
+  h1 {
+    font-family:'Playfair Display','Sarabun',serif; font-size:clamp(24px,4vw,40px); font-weight:900;
+    background:linear-gradient(135deg,var(--gold) 0%,var(--gold2) 50%,var(--gold) 100%);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:1px; line-height:1.2;
+  }
+  .nav { display:flex; gap:8px; justify-content:center; margin-top:16px; flex-wrap:wrap; }
+  .nav a { font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; color:var(--muted); text-decoration:none; border:1px solid var(--border); padding:6px 12px; border-radius:4px; transition:all .2s; }
+  .nav a:hover { color:var(--gold); border-color:var(--gold); }
+  .nav a.here { color:var(--gold2); border-color:var(--gold); background:rgba(200,149,42,.08); }
+
+  /* Banner */
+  #banner { border-radius:8px; padding:12px 18px; margin-bottom:22px; font-family:'JetBrains Mono',monospace; font-size:13px; letter-spacing:1px; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+  #banner .grow { flex:1; min-width:200px; }
+  .bn-btn { background:none; border:1px solid var(--border); color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; padding:5px 11px; border-radius:4px; cursor:pointer; text-transform:uppercase; white-space:nowrap; transition:all .2s; }
+  .bn-btn:hover { border-color:var(--gold); color:var(--gold); }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; gap:6px; padding:9px 16px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase; border-radius:6px; border:1px solid transparent; cursor:pointer; transition:all .2s; white-space:nowrap; }
+  .btn-gold { background:linear-gradient(135deg,var(--gold),var(--gold2)); color:var(--bg); }
+  .btn-gold:hover { transform:translateY(-1px); box-shadow:0 0 24px rgba(245,200,66,.3); }
+  .btn-outline { background:none; border-color:var(--border); color:var(--muted); }
+  .btn-outline:hover { border-color:var(--gold); color:var(--gold); }
+  .btn-cyan { background:rgba(61,232,232,.1); border-color:rgba(61,232,232,.3); color:var(--cyan); }
+  .btn-cyan:hover { background:rgba(61,232,232,.18); }
+  .btn-red { background:rgba(255,79,110,.1); border-color:rgba(255,79,110,.35); color:var(--red); }
+  .btn-red:hover { background:rgba(255,79,110,.2); }
+
+  .section-label { font-family:'Playfair Display',serif; font-size:15px; letter-spacing:3px; color:var(--gold); text-transform:uppercase; margin-bottom:14px; display:flex; align-items:center; gap:10px; }
+  .section-label::after { content:''; flex:1; height:1px; background:var(--border); }
+
+  /* Search */
+  #search-section { margin-bottom:30px; }
+  .search-row { display:flex; gap:10px; max-width:560px; }
+  .search-row input { flex:1; min-width:0; background:var(--bg2); border:1px solid var(--border); color:var(--text); font-family:'JetBrains Mono','Sarabun',monospace; font-size:16px; padding:12px 14px; border-radius:6px; outline:none; transition:border-color .2s; }
+  .search-row input:focus { border-color:var(--cyan); }
+  .search-hint { margin-top:8px; font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); }
+  #search-result { margin-top:14px; max-width:560px; display:flex; flex-direction:column; gap:8px; }
+  .sr-card { background:var(--bg2); border:1px solid var(--border); border-left:3px solid var(--gold); border-radius:8px; padding:12px 16px; display:flex; align-items:center; gap:14px; flex-wrap:wrap; animation:fadeIn .25s ease; }
+  .sr-party { font-family:'Playfair Display',serif; font-size:24px; font-weight:900; color:var(--gold2); }
+  .sr-name { font-weight:700; font-size:16px; }
+  .sr-meta { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); }
+  .sr-none { padding:14px 16px; background:rgba(255,79,110,.06); border:1px solid rgba(255,79,110,.25); border-radius:8px; color:#ff8fa3; font-family:'JetBrains Mono',monospace; font-size:13px; }
+
+  /* Stats */
+  .stats { display:flex; flex-wrap:wrap; gap:10px; margin-bottom:18px; align-items:center; }
+  .stat { background:var(--bg2); border:1px solid var(--border); border-radius:8px; padding:10px 16px; min-width:110px; }
+  .stat .lbl { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); }
+  .stat .val { font-family:'JetBrains Mono',monospace; font-size:20px; font-weight:700; color:var(--gold2); }
+  .stat.cyan .val { color:var(--cyan); } .stat.green .val { color:var(--green); } .stat.red .val { color:var(--red); }
+  #save-state { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); margin-left:auto; }
+
+  /* Admin toolbar */
+  .toolbar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:18px; }
+  .toolbar label { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); }
+  #title-input { background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'Inter','Sarabun',sans-serif; font-size:14px; padding:8px 12px; border-radius:6px; outline:none; min-width:240px; flex:1; max-width:380px; }
+  #title-input:focus { border-color:var(--gold); }
+  .tb-spacer { flex:1; }
+
+  /* Unassigned pool */
+  .pool { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:14px 16px; margin-bottom:22px; }
+  .pool-head { display:flex; align-items:center; gap:10px; margin-bottom:10px; font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; color:var(--muted); text-transform:uppercase; }
+  .pool-head strong { color:var(--cyan); }
+  .pool-chips { display:flex; flex-wrap:wrap; gap:6px; max-height:150px; overflow-y:auto; }
+  .chip { background:rgba(61,232,232,.08); border:1px solid rgba(61,232,232,.25); color:var(--cyan); font-family:'Inter','Sarabun',sans-serif; font-size:13px; padding:4px 12px; border-radius:20px; cursor:pointer; transition:all .15s; }
+  .chip:hover { background:rgba(61,232,232,.2); transform:translateY(-1px); }
+  .chip small { color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:10px; margin-left:4px; }
+  .public-view .chip { cursor:default; }
+  .public-view .chip:hover { transform:none; background:rgba(61,232,232,.08); }
+
+  /* Board */
+  .board-title { text-align:center; margin-bottom:18px; }
+  .board-title span { display:inline-block; font-family:'Inter','Sarabun',sans-serif; font-weight:700; font-size:clamp(18px,2.6vw,26px); color:var(--gold2); background:rgba(200,149,42,.08); border:1px solid rgba(245,200,66,.3); padding:8px 24px; border-radius:8px; }
+  #party-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:18px; }
+
+  .party-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; animation:fadeIn .3s ease; }
+  .party-head { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--bg3); border-bottom:1px solid var(--border); }
+  .party-tab { font-family:'Playfair Display',serif; font-size:17px; font-weight:700; color:var(--gold2); letter-spacing:1px; }
+  .party-count { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--muted); background:var(--bg2); border:1px solid var(--border); padding:2px 8px; border-radius:20px; }
+  .party-count.full { color:var(--green); border-color:rgba(61,255,155,.35); }
+  .party-head .grow { flex:1; }
+  .icon-btn { background:none; border:none; color:var(--muted); cursor:pointer; font-size:15px; padding:2px 6px; border-radius:4px; line-height:1; transition:color .15s; }
+  .icon-btn:hover { color:var(--red); }
+
+  .cols, .slot { display:grid; grid-template-columns:26px 1.25fr 1.5fr 0.9fr 1fr; gap:8px; align-items:center; padding:0 14px; }
+  .cols { padding-top:8px; padding-bottom:6px; font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:1.5px; text-transform:uppercase; color:var(--muted); border-bottom:1px solid rgba(42,48,96,.6); }
+  .slot { padding-top:6px; padding-bottom:6px; border-bottom:1px solid rgba(42,48,96,.35); min-height:42px; }
+  .slot:last-child { border-bottom:none; }
+  .slot.dup { background:rgba(255,79,110,.08); }
+  .slot.me { background:rgba(200,149,42,.12); box-shadow:inset 3px 0 0 var(--gold); }
+  .slot-num { font-family:'JetBrains Mono',monospace; color:var(--muted); font-size:13px; }
+
+  .role-pill, .role-sel { font-size:12px; font-weight:600; padding:4px 10px; border-radius:20px; border:1px solid; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .role-sel { appearance:none; -webkit-appearance:none; cursor:pointer; font-family:'Inter',sans-serif; outline:none; width:100%; text-align-last:center; }
+  .r-dps1 { background:rgba(255,79,110,.12); border-color:rgba(255,79,110,.4); color:#ff8fa3; }
+  .r-dps2 { background:rgba(255,140,42,.12); border-color:rgba(255,140,42,.4); color:#ffb070; }
+  .r-sup  { background:rgba(61,232,232,.1);  border-color:rgba(61,232,232,.35); color:var(--cyan); }
+  .r-heal { background:rgba(61,255,155,.1);  border-color:rgba(61,255,155,.35); color:var(--green); }
+  .r-tank { background:rgba(155,109,255,.12); border-color:rgba(155,109,255,.4); color:#c0a4ff; }
+  .role-sel option, .pos-sel option { background:var(--bg3); color:var(--text); }
+
+  .mem-name { font-weight:600; text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .mem-empty { color:var(--muted); font-style:italic; font-weight:400; }
+  .mem-wrap { position:relative; }
+  .mem-in { width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'Inter','Sarabun',sans-serif; font-weight:600; font-size:14px; padding:6px 26px 6px 10px; border-radius:6px; outline:none; text-align:center; transition:border-color .2s; }
+  .mem-in:focus { border-color:var(--gold); }
+  .mem-in.unknown { border-style:dashed; }
+  .mem-clr { position:absolute; right:4px; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--muted); cursor:pointer; font-size:14px; padding:2px 5px; }
+  .mem-clr:hover { color:var(--red); }
+
+  .pos-pill, .pos-sel { font-family:'JetBrains Mono',monospace; font-size:12px; font-weight:700; padding:4px 8px; border-radius:6px; border:1px solid; text-align:center; white-space:nowrap; }
+  .pos-sel { appearance:none; -webkit-appearance:none; cursor:pointer; outline:none; width:100%; text-align-last:center; }
+  .p-run1 { background:#a3001e; border-color:#d4113a; color:#fff; }
+  .p-run2 { background:#123f8f; border-color:#2a64d0; color:#fff; }
+  .p-run3 { background:#4b2a91; border-color:#7a52d8; color:#fff; }
+  .p-run4 { background:#8a4a00; border-color:#c46d10; color:#fff; }
+  .p-standby { background:rgba(90,100,136,.2); border-color:var(--border); color:var(--text); }
+  .p-absent { background:rgba(255,79,110,.06); border-color:rgba(255,79,110,.3); color:var(--red); text-decoration:line-through; }
+
+  .rem-text { font-size:13px; color:var(--text); text-align:center; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .rem-in { width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'Inter','Sarabun',sans-serif; font-size:13px; padding:6px 8px; border-radius:6px; outline:none; text-align:center; }
+  .rem-in:focus { border-color:var(--gold); }
+
+  .empty-board { text-align:center; padding:50px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
+
+  /* Modal */
+  .modal-overlay { display:none; position:fixed; inset:0; z-index:300; background:rgba(5,7,18,.85); backdrop-filter:blur(4px); align-items:center; justify-content:center; padding:16px; }
+  .modal-overlay.open { display:flex; }
+  .modal-box { background:var(--bg2); border:1px solid var(--border); border-radius:10px; padding:28px 30px; width:100%; max-width:420px; animation:fadeIn .2s ease; }
+  .modal-box h3 { font-family:'Playfair Display',serif; font-size:20px; color:var(--gold2); margin-bottom:10px; }
+  .modal-box p { color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:13px; line-height:1.7; margin-bottom:18px; }
+  .modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+  .m-label { font-family:'JetBrains Mono',monospace; font-size:11px; letter-spacing:2px; text-transform:uppercase; color:var(--muted); display:block; margin-bottom:6px; }
+  .m-input { width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'JetBrains Mono',monospace; font-size:16px; padding:11px 14px; border-radius:6px; outline:none; margin-bottom:12px; }
+  .m-input:focus { border-color:var(--gold); }
+  .m-err { color:var(--red); font-family:'JetBrains Mono',monospace; font-size:12px; min-height:16px; margin-bottom:10px; }
+
+  #toast { position:fixed; bottom:30px; left:50%; transform:translateX(-50%) translateY(80px); background:var(--bg3); border:1px solid var(--border); border-radius:8px; padding:12px 22px; font-family:'JetBrains Mono',monospace; font-size:13px; color:var(--text); z-index:500; transition:transform .3s, opacity .3s; opacity:0; white-space:nowrap; }
+  #toast.show { transform:translateX(-50%) translateY(0); opacity:1; }
+  #toast.success { border-color:var(--green); color:var(--green); }
+  #toast.error { border-color:var(--red); color:var(--red); }
+
+  .public-view .admin-only { display:none !important; }
+  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+
+  @media (max-width:640px) {
+    .wrap { padding:0 10px 60px; }
+    #party-grid { grid-template-columns:1fr; }
+    .cols, .slot { grid-template-columns:20px 1.1fr 1.4fr 0.9fr; gap:6px; padding-left:10px; padding-right:10px; }
+    .cols span:nth-child(5), .slot > :nth-child(5) { display:none; }
+    .role-pill, .role-sel { font-size:11px; padding:4px 6px; }
+  }
+</style>
+</head>
+<body class="public-view">
+<div class="wrap">
+
+  <header>
+    <div class="title-sub">Ragnarok Origin Classic · Guild Management</div>
+    <h1>Party Planner</h1>
+    <div class="nav">
+      <a href="index.html">⚔ Auction Planner</a>
+      <a href="queue.html">👥 Queue</a>
+      <a href="party.html" class="here">🛡 Parties</a>
+    </div>
+  </header>
+
+  <div id="banner"></div>
+
+  <!-- Public search -->
+  <div id="search-section">
+    <div class="section-label">🔍 Find My Party</div>
+    <div class="search-row">
+      <input type="text" id="search-input" placeholder="Type your name or UID" autocomplete="off" onkeydown="if(event.key==='Enter') window.doSearch()">
+      <button class="btn btn-gold" onclick="window.doSearch()">SEARCH</button>
+    </div>
+    <div class="search-hint" id="search-hint">⏳ Connecting to cloud…</div>
+    <div id="search-result"></div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats">
+    <div class="stat"><div class="lbl">Parties</div><div class="val" id="st-parties">0</div></div>
+    <div class="stat green"><div class="lbl">Filled</div><div class="val" id="st-filled">0</div></div>
+    <div class="stat cyan"><div class="lbl">Open Slots</div><div class="val" id="st-open">0</div></div>
+    <div class="stat red admin-only"><div class="lbl">Duplicates</div><div class="val" id="st-dup">0</div></div>
+    <span id="save-state"></span>
+  </div>
+
+  <!-- Admin toolbar -->
+  <div class="toolbar admin-only">
+    <label for="title-input">Title</label>
+    <input id="title-input" type="text" maxlength="80" oninput="window.setTitle(this.value)">
+    <button class="btn btn-cyan" onclick="window.addParty()">＋ Add Party</button>
+    <button class="btn btn-outline" onclick="window.autoFill()">⚡ Auto-fill Empty Slots</button>
+    <span class="tb-spacer"></span>
+    <button class="btn btn-outline" onclick="window.copyText()">📋 Copy as Text</button>
+    <button class="btn btn-red" onclick="window.clearMembers()">↺ Clear All Members</button>
+  </div>
+
+  <!-- Unassigned pool -->
+  <div class="pool">
+    <div class="pool-head">Not in a party: <strong id="pool-count">0</strong>
+      <span class="admin-only" style="text-transform:none;letter-spacing:0;">· click a name to drop them in the next empty slot</span>
+    </div>
+    <div class="pool-chips" id="pool-chips"></div>
+  </div>
+
+  <div class="board-title"><span id="board-title">Guild TEAM 1 Elite</span></div>
+  <div id="party-grid"></div>
+</div>
+
+<datalist id="member-list"></datalist>
+
+<!-- Login modal -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal-box">
+    <h3>Admin Login</h3>
+    <p>Same accounts as the Queue page.</p>
+    <label class="m-label">Username</label>
+    <input class="m-input" type="text" id="login-user" placeholder="username" onkeydown="if(event.key==='Enter') document.getElementById('login-pw').focus()">
+    <label class="m-label">Password</label>
+    <input class="m-input" type="password" id="login-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter') window.tryLogin()">
+    <div class="m-err" id="login-err"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="window.closeLogin()">Cancel</button>
+      <button class="btn btn-gold" onclick="window.tryLogin()">Login</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm modal -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-box">
+    <h3 id="cf-title">Are you sure?</h3>
+    <p id="cf-msg"></p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="window.closeConfirm()">Cancel</button>
+      <button class="btn btn-red" id="cf-yes" onclick="window.runConfirm()">Yes</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+import { getFirestore, doc, getDoc, setDoc, onSnapshot }
+  from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+const firebaseConfig = {
+  apiKey:            "AIzaSyCsuRffnvtEBE04p3XkuXsmz9BrUaW8iSw",
+  authDomain:        "scream-rooc-auction-planner.firebaseapp.com",
+  projectId:         "scream-rooc-auction-planner",
+  storageBucket:     "scream-rooc-auction-planner.firebasestorage.app",
+  messagingSenderId: "333498953458",
+  appId:             "1:333498953458:web:a8fe3fdaf3fafee6922a6b"
+};
+const db = getFirestore(initializeApp(firebaseConfig));
+
+const REF_PW    = doc(db, 'auction', 'password');  // legacy password (shared)
+const REF_QUEUE = doc(db, 'queue', 'data');         // member list (shared)
+const REF_PARTY = doc(db, 'party', 'data');         // this page's data
+const DEFAULT_PW  = 'admin1234';
+const SESSION_KEY = 'rooc_admin_user';              // same key as queue.html
+
+// ─── Constants ────────────────────────────────────────────────────────────────
+const ROLES = ['DPS Main', 'DPS Secondary', 'Support / Utility', 'Healer / Support', 'Tank'];
+const ROLE_CLASS = { 'DPS Main':'r-dps1', 'DPS Secondary':'r-dps2', 'Support / Utility':'r-sup', 'Healer / Support':'r-heal', 'Tank':'r-tank' };
+const POSITIONS = ['RUN 1', 'RUN 2', 'RUN 3', 'RUN 4', 'Standby', 'Absent'];
+const POS_CLASS = { 'RUN 1':'p-run1', 'RUN 2':'p-run2', 'RUN 3':'p-run3', 'RUN 4':'p-run4', 'Standby':'p-standby', 'Absent':'p-absent' };
+const SLOT_ROLES = ['DPS Main', 'DPS Secondary', 'Support / Utility', 'Healer / Support', 'Healer / Support'];
+const SLOTS = 5;
+const DEFAULT_REMARK = '- ทีมบุก';
+const DEFAULT_TITLE = 'Guild TEAM 1 Elite (อีหลีดี)';
+
+const newSlot  = (role) => ({ role, name:'', uid:'', pos:'RUN 1', remark:DEFAULT_REMARK });
+const newParty = () => ({ slots: SLOT_ROLES.map(newSlot) });
+const defaultBoard = () => ({ title: DEFAULT_TITLE, parties: Array.from({ length: 8 }, newParty) });
+
+// ─── State ────────────────────────────────────────────────────────────────────
+let board = defaultBoard();
+let members = [];
+let isAdmin = false, previewing = false, currentUser = null;
+let pendingRender = false;
+let saveTimer = null;
+let lastSearch = '';
+
+const editing = () => isAdmin && !previewing;
+
+function esc(s) {
+  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+const keyOf = (s) => s.uid ? 'u:' + s.uid.toLowerCase() : (s.name ? 'n:' + s.name.trim().toLowerCase() : '');
+
+function normalize(d) {
+  const out = { title: typeof d.title === 'string' ? d.title : DEFAULT_TITLE, parties: [] };
+  (Array.isArray(d.parties) ? d.parties : []).forEach(p => {
+    const slots = Array.isArray(p.slots) ? p.slots : [];
+    out.parties.push({ slots: Array.from({ length: SLOTS }, (_, i) => ({ ...newSlot(SLOT_ROLES[i]), ...(slots[i] || {}) })) });
+  });
+  return out;
+}
+
+function findMember(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return null;
+  return members.find(m => String(m.name || '').toLowerCase() === t)
+      || members.find(m => String(m.uid || '').toLowerCase() === t)
+      || null;
+}
+
+// ─── Persistence ──────────────────────────────────────────────────────────────
+function setSaveState(txt, color) {
+  const el = document.getElementById('save-state');
+  el.textContent = txt; el.style.color = color || '';
+}
+async function saveNow() {
+  clearTimeout(saveTimer);
+  setSaveState('Saving…');
+  try {
+    await setDoc(REF_PARTY, { title: board.title, parties: board.parties, updatedAt: new Date(), updatedBy: currentUser || '' });
+    setSaveState('✓ Saved ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), 'var(--green)');
+  } catch (e) {
+    setSaveState('✕ Save failed', 'var(--red)');
+    toast('Save failed: ' + e.message, 'error');
+  }
+}
+function saveSoon() { clearTimeout(saveTimer); setSaveState('Editing…'); saveTimer = setTimeout(saveNow, 700); }
+
+// ─── Live listeners ───────────────────────────────────────────────────────────
+onSnapshot(REF_QUEUE, snap => {
+  members = snap.exists() && Array.isArray(snap.data().members) ? snap.data().members : [];
+  document.getElementById('member-list').innerHTML =
+    members.map(m => `<option value="${esc(m.name)}">${esc(m.uid)}${m.role ? ' · ' + esc(m.role) : ''}</option>`).join('');
+  safeRender();
+});
+
+onSnapshot(REF_PARTY, snap => {
+  if (snap.metadata.hasPendingWrites) return; // our own write echoing back
+  board = snap.exists() ? normalize(snap.data()) : defaultBoard();
+  const hint = document.getElementById('search-hint');
+  hint.textContent = '✅ Live · search by in-game name or UID';
+  hint.style.color = 'var(--green)';
+  safeRender();
+}, err => {
+  const hint = document.getElementById('search-hint');
+  hint.textContent = '⚠ Cloud connection failed — ' + err.message;
+  hint.style.color = 'var(--red)';
+});
+
+function focusInBoard() {
+  const a = document.activeElement;
+  return a && (a.closest('#party-grid') || a.id === 'title-input');
+}
+function safeRender() {
+  if (editing() && focusInBoard()) { pendingRender = true; return; }
+  renderAll();
+}
+document.addEventListener('focusout', () => {
+  setTimeout(() => { if (pendingRender && !focusInBoard()) { pendingRender = false; renderAll(); } }, 50);
+});
+
+// ─── Render ───────────────────────────────────────────────────────────────────
+function counts() {
+  const c = {};
+  board.parties.forEach(p => p.slots.forEach(s => { const k = keyOf(s); if (k) c[k] = (c[k] || 0) + 1; }));
+  return c;
+}
+
+function renderAll() {
+  document.body.classList.toggle('public-view', !editing());
+  document.getElementById('board-title').textContent = board.title || DEFAULT_TITLE;
+  const ti = document.getElementById('title-input');
+  if (document.activeElement !== ti) ti.value = board.title || '';
+  renderBanner();
+  renderBoard();
+  renderPool();
+  renderStats();
+  if (lastSearch) window.doSearch(true);
+}
+
+function renderStats() {
+  const total = board.parties.length * SLOTS;
+  const filled = board.parties.reduce((n, p) => n + p.slots.filter(s => s.name).length, 0);
+  const dup = Object.values(counts()).filter(v => v > 1).length;
+  document.getElementById('st-parties').textContent = board.parties.length;
+  document.getElementById('st-filled').textContent = filled;
+  document.getElementById('st-open').textContent = total - filled;
+  document.getElementById('st-dup').textContent = dup;
+}
+
+function renderBoard() {
+  const grid = document.getElementById('party-grid');
+  if (board.parties.length === 0) {
+    grid.innerHTML = `<div class="empty-board">No parties yet.${editing() ? ' Click “＋ Add Party”.' : ''}</div>`;
+    return;
+  }
+  const c = counts();
+  const ed = editing();
+  const q = lastSearch.toLowerCase();
+
+  grid.innerHTML = board.parties.map((p, pi) => {
+    const filled = p.slots.filter(s => s.name).length;
+    return `<div class="party-card">
+      <div class="party-head">
+        <span class="party-tab">Party ${pi + 1}</span>
+        <span class="party-count${filled === SLOTS ? ' full' : ''}">${filled}/${SLOTS}</span>
+        <span class="grow"></span>
+        ${ed ? `<button class="icon-btn" onclick="window.removeParty(${pi})" title="Remove party">✕</button>` : ''}
+      </div>
+      <div class="cols"><span>#</span><span>Role / Position</span><span>Member</span><span>Position</span><span>Remark / Room</span></div>
+      ${p.slots.map((s, si) => slotHtml(s, pi, si, ed, c, q)).join('')}
+    </div>`;
+  }).join('');
+}
+
+function slotHtml(s, pi, si, ed, c, q) {
+  const k = keyOf(s);
+  const dup = ed && k && c[k] > 1;
+  const me = q && s.name && (s.name.toLowerCase().includes(q) || (s.uid && s.uid.toLowerCase() === q));
+  const cls = `slot${dup ? ' dup' : ''}${me ? ' me' : ''}`;
+  const d = `data-pi="${pi}" data-si="${si}"`;
+
+  if (!ed) {
+    return `<div class="${cls}">
+      <span class="slot-num">${si + 1}</span>
+      <span class="role-pill ${ROLE_CLASS[s.role] || 'r-sup'}">${esc(s.role)}</span>
+      <span class="mem-name">${s.name ? esc(s.name) : '<span class="mem-empty">— open —</span>'}</span>
+      <span class="pos-pill ${POS_CLASS[s.pos] || 'p-standby'}">${esc(s.pos)}</span>
+      <span class="rem-text">${esc(s.remark)}</span>
+    </div>`;
+  }
+  const unknown = s.name && !s.uid ? ' unknown' : '';
+  return `<div class="${cls}" title="${dup ? 'This member is in more than one slot' : ''}">
+    <span class="slot-num">${si + 1}</span>
+    <select class="role-sel ${ROLE_CLASS[s.role] || 'r-sup'}" ${d} data-f="role">
+      ${ROLES.map(r => `<option${r === s.role ? ' selected' : ''}>${r}</option>`).join('')}
+    </select>
+    <div class="mem-wrap">
+      <input class="mem-in${unknown}" list="member-list" ${d} data-f="name" value="${esc(s.name)}" placeholder="— open —" title="${unknown ? 'Not in the queue member list' : esc(s.uid)}">
+      ${s.name ? `<button class="mem-clr" onclick="window.clearSlot(${pi},${si})" title="Clear">×</button>` : ''}
+    </div>
+    <select class="pos-sel ${POS_CLASS[s.pos] || 'p-standby'}" ${d} data-f="pos">
+      ${POSITIONS.map(x => `<option${x === s.pos ? ' selected' : ''}>${x}</option>`).join('')}
+    </select>
+    <input class="rem-in" ${d} data-f="remark" value="${esc(s.remark)}" maxlength="40">
+  </div>`;
+}
+
+function renderPool() {
+  const placed = new Set();
+  board.parties.forEach(p => p.slots.forEach(s => {
+    if (s.uid) placed.add('u:' + s.uid.toLowerCase());
+    if (s.name) placed.add('n:' + s.name.trim().toLowerCase());
+  }));
+  const free = members
+    .filter(m => !placed.has('u:' + String(m.uid).toLowerCase()) && !placed.has('n:' + String(m.name).trim().toLowerCase()))
+    .sort((a, b) => (a.queueNum ?? 1e9) - (b.queueNum ?? 1e9) || String(a.name).localeCompare(String(b.name)));
+  document.getElementById('pool-count').textContent = free.length;
+  document.getElementById('pool-chips').innerHTML = free.length
+    ? free.map(m => `<span class="chip" onclick="window.placeMember('${esc(m.uid)}')">${esc(m.name)}${m.role ? `<small>${esc(m.role)}</small>` : ''}</span>`).join('')
+    : `<span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;">${members.length ? 'Everyone is placed ✓' : 'No members in the queue list yet.'}</span>`;
+}
+
+function renderBanner() {
+  const b = document.getElementById('banner');
+  if (!isAdmin) {
+    b.style.cssText = 'background:rgba(61,232,232,.07);border:1px solid rgba(61,232,232,.25);color:var(--cyan);';
+    b.innerHTML = `<span>👁</span><span class="grow">PUBLIC VIEW — Party lineup is live. Only admins can edit.</span><button class="bn-btn" onclick="window.openLogin()">⚙ Login</button>`;
+  } else if (previewing) {
+    b.style.cssText = 'background:rgba(155,109,255,.07);border:1px solid rgba(155,109,255,.3);color:var(--purple);';
+    b.innerHTML = `<span>👁</span><span class="grow">PREVIEWING PUBLIC VIEW as <strong>${esc(currentUser)}</strong></span><button class="bn-btn" onclick="window.togglePreview()">↩ Back to Edit</button>`;
+  } else {
+    b.style.cssText = 'background:rgba(255,79,110,.07);border:1px solid rgba(255,79,110,.25);color:var(--red);';
+    b.innerHTML = `<span>🔓</span><span class="grow">EDITING as <strong>${esc(currentUser)}</strong> · changes save automatically</span><button class="bn-btn" onclick="window.togglePreview()">👁 Public View</button><button class="bn-btn" onclick="window.logout()">Logout</button>`;
+  }
+}
+
+// ─── Editing (event delegation) ───────────────────────────────────────────────
+const grid = document.getElementById('party-grid');
+grid.addEventListener('change', e => {
+  const el = e.target; const f = el.dataset.f;
+  if (!f || f === 'remark') return;
+  const s = board.parties[+el.dataset.pi].slots[+el.dataset.si];
+  if (f === 'name') {
+    const val = el.value.trim();
+    const m = findMember(val);
+    s.name = m ? m.name : val;
+    s.uid = m ? String(m.uid) : '';
+  } else {
+    s[f] = el.value;
+  }
+  saveNow();
+  pendingRender = false;
+  renderAll();
+});
+grid.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.f !== 'remark') return;
+  board.parties[+el.dataset.pi].slots[+el.dataset.si].remark = el.value;
+  saveSoon();
+});
+
+window.setTitle = function(v) {
+  board.title = v;
+  document.getElementById('board-title').textContent = v || DEFAULT_TITLE;
+  saveSoon();
+};
+
+window.clearSlot = function(pi, si) {
+  const s = board.parties[pi].slots[si];
+  s.name = ''; s.uid = '';
+  saveNow(); renderAll();
+};
+
+window.placeMember = function(uid) {
+  if (!editing()) return;
+  const m = members.find(x => String(x.uid) === String(uid));
+  if (!m) return;
+  for (const p of board.parties) for (const s of p.slots) {
+    if (!s.name) { s.name = m.name; s.uid = String(m.uid); saveNow(); renderAll(); toast(`✓ ${m.name} placed`, 'success'); return; }
+  }
+  toast('No empty slots — add a party first', 'error');
+};
+
+window.addParty = function() {
+  board.parties.push(newParty());
+  saveNow(); renderAll();
+  toast(`＋ Party ${board.parties.length} added`, 'success');
+};
+
+window.removeParty = function(pi) {
+  const filled = board.parties[pi].slots.filter(s => s.name).length;
+  const go = () => { board.parties.splice(pi, 1); saveNow(); renderAll(); toast(`Party removed — later parties renumbered`, ''); };
+  if (!filled) return go();
+  askConfirm(`Remove Party ${pi + 1}?`, `It has <strong>${filled}</strong> member(s). They’ll go back to the “Not in a party” list.`, 'Remove', go);
+};
+
+window.autoFill = function() {
+  const placed = new Set();
+  board.parties.forEach(p => p.slots.forEach(s => { const k = keyOf(s); if (k) placed.add(k); if (s.name) placed.add('n:' + s.name.trim().toLowerCase()); }));
+  const free = members
+    .filter(m => !placed.has('u:' + String(m.uid).toLowerCase()) && !placed.has('n:' + String(m.name).trim().toLowerCase()))
+    .sort((a, b) => (a.queueNum ?? 1e9) - (b.queueNum ?? 1e9));
+  const empty = [];
+  board.parties.forEach(p => p.slots.forEach(s => { if (!s.name) empty.push(s); }));
+  if (!free.length) return toast('Everyone is already placed', 'error');
+  if (!empty.length) return toast('No empty slots', 'error');
+  const n = Math.min(free.length, empty.length);
+  askConfirm('Auto-fill Empty Slots?', `Puts <strong>${n}</strong> unplaced member(s) into empty slots, in queue-number order. Roles stay as set on each slot.`, 'Fill', () => {
+    for (let i = 0; i < n; i++) { empty[i].name = free[i].name; empty[i].uid = String(free[i].uid); }
+    saveNow(); renderAll(); toast(`⚡ ${n} member(s) placed`, 'success');
+  });
+};
+
+window.clearMembers = function() {
+  askConfirm('Clear All Members?', 'Empties every member slot. Parties, roles, positions and remarks are kept.', 'Clear', () => {
+    board.parties.forEach(p => p.slots.forEach(s => { s.name = ''; s.uid = ''; }));
+    saveNow(); renderAll(); toast('↺ All member slots cleared', 'success');
+  });
+};
+
+window.copyText = async function() {
+  const lines = [board.title || DEFAULT_TITLE, ''];
+  board.parties.forEach((p, pi) => {
+    lines.push(`【Party ${pi + 1}】`);
+    p.slots.forEach((s, si) => lines.push(`${si + 1}. ${s.role} — ${s.name || '(open)'} — ${s.pos}${s.remark ? ' ' + s.remark : ''}`));
+    lines.push('');
+  });
+  try { await navigator.clipboard.writeText(lines.join('\n')); toast('📋 Lineup copied — paste into chat', 'success'); }
+  catch (e) { toast('Copy failed: ' + e.message, 'error'); }
+};
+
+// ─── Search ───────────────────────────────────────────────────────────────────
+window.doSearch = function(silent) {
+  const q = document.getElementById('search-input').value.trim();
+  const out = document.getElementById('search-result');
+  lastSearch = q;
+  if (!q) { out.innerHTML = ''; if (!silent) renderBoard(); return; }
+  const ql = q.toLowerCase();
+  const hits = [];
+  board.parties.forEach((p, pi) => p.slots.forEach((s, si) => {
+    if (s.name && (s.name.toLowerCase().includes(ql) || (s.uid && s.uid.toLowerCase() === ql))) hits.push({ s, pi, si });
+  }));
+  out.innerHTML = hits.length
+    ? hits.map(h => `<div class="sr-card">
+        <div class="sr-party">Party ${h.pi + 1}</div>
+        <div style="flex:1;min-width:150px">
+          <div class="sr-name">${esc(h.s.name)}</div>
+          <div class="sr-meta">Slot ${h.si + 1}${h.s.uid ? ' · UID ' + esc(h.s.uid) : ''}${h.s.remark ? ' · ' + esc(h.s.remark) : ''}</div>
+        </div>
+        <span class="role-pill ${ROLE_CLASS[h.s.role] || 'r-sup'}">${esc(h.s.role)}</span>
+        <span class="pos-pill ${POS_CLASS[h.s.pos] || 'p-standby'}">${esc(h.s.pos)}</span>
+      </div>`).join('')
+    : `<div class="sr-none">“${esc(q)}” isn’t in a party yet.</div>`;
+  if (!silent) renderBoard();
+};
+
+// ─── Auth (same scheme as queue.html) ─────────────────────────────────────────
+function hashPw(str) {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+async function checkCreds(username, password) {
+  try {
+    const snap = await getDoc(REF_PW);
+    if (password === (snap.exists() ? snap.data().value : DEFAULT_PW)) return true;
+  } catch (e) {}
+  if (!username) return false;
+  try {
+    const a = await getDoc(doc(db, 'admins', username.toLowerCase()));
+    return a.exists() && a.data().passwordHash === hashPw(password);
+  } catch (e) { return false; }
+}
+
+window.openLogin = function() {
+  document.getElementById('login-modal').classList.add('open');
+  document.getElementById('login-err').textContent = '';
+  document.getElementById('login-pw').value = '';
+  setTimeout(() => document.getElementById('login-user').focus(), 80);
+};
+window.closeLogin = function() { document.getElementById('login-modal').classList.remove('open'); };
+window.tryLogin = async function() {
+  const u = document.getElementById('login-user').value.trim();
+  const p = document.getElementById('login-pw').value;
+  const err = document.getElementById('login-err');
+  err.textContent = 'Checking…';
+  if (await checkCreds(u, p)) {
+    currentUser = u || 'Admin';
+    try { sessionStorage.setItem(SESSION_KEY, u ? u.toLowerCase() : '__legacy__'); } catch (e) {}
+    window.closeLogin();
+    isAdmin = true; previewing = false; renderAll();
+    toast(`🔓 Logged in as ${currentUser}`, 'success');
+  } else {
+    err.textContent = 'Incorrect username or password.';
+    document.getElementById('login-pw').value = '';
+  }
+};
+window.logout = function() {
+  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+  isAdmin = false; previewing = false; currentUser = null; renderAll();
+};
+window.togglePreview = function() { previewing = !previewing; renderAll(); };
+
+(async () => {
+  let saved = null;
+  try { saved = sessionStorage.getItem(SESSION_KEY); } catch (e) {}
+  if (!saved) { renderAll(); return; }
+  if (saved === '__legacy__') { currentUser = 'Admin'; isAdmin = true; renderAll(); return; }
+  try {
+    const a = await getDoc(doc(db, 'admins', saved));
+    if (a.exists()) { currentUser = a.data().username || saved; isAdmin = true; }
+  } catch (e) {}
+  renderAll();
+})();
+
+// ─── Confirm & toast ──────────────────────────────────────────────────────────
+let pendingConfirm = null;
+function askConfirm(title, msg, yes, fn) {
+  pendingConfirm = fn;
+  document.getElementById('cf-title').textContent = title;
+  document.getElementById('cf-msg').innerHTML = msg;
+  document.getElementById('cf-yes').textContent = yes;
+  document.getElementById('confirm-modal').classList.add('open');
+}
+window.closeConfirm = function() { pendingConfirm = null; document.getElementById('confirm-modal').classList.remove('open'); };
+window.runConfirm = function() { const fn = pendingConfirm; window.closeConfirm(); if (fn) fn(); };
+
+let toastTimer;
+function toast(msg, type = '') {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.className = 'show ' + type;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.className = '', 2800);
+}
+
+['login-modal', 'confirm-modal'].forEach(id =>
+  document.getElementById(id).addEventListener('click', e => { if (e.target === e.currentTarget) document.getElementById(id).classList.remove('open'); }));
+</script>
+</body>
+</html>
