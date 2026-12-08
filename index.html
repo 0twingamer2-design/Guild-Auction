@@ -1200,6 +1200,12 @@
     #today-participants-banner { padding: 12px 14px; margin-bottom: 20px; }
     .tp-chip { font-size: 11px; padding: 5px 10px; }
   }
+
+  /* === Page switcher (shared by index / queue / party) === */
+  .page-nav { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; position:relative; z-index:200; }
+  .page-nav a { font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); text-decoration:none; border:1px solid var(--border); padding:6px 14px; border-radius:4px; transition:all .2s; background:none; }
+  .page-nav a:hover { color:var(--gold); border-color:var(--gold); }
+  .page-nav a.here { color:var(--gold2); border-color:var(--gold); background:rgba(200,149,42,.08); pointer-events:none; }
 </style>
 </head>
 <body>
@@ -1218,11 +1224,15 @@
     <div class="title-sub">⚔ Guild Management Tool</div>
     <h1>AUCTION BIDDING PLANNER</h1>
     <div class="header-desc">Ragnarok Origin Classic · Guild League Rewards Distribution</div>
+    <nav class="page-nav">
+      <a href="index.html" class="here">⚔ Auction Planner</a>
+      <a href="queue.html">👥 Queue</a>
+      <a href="party.html">🛡 Party Planner</a>
+    </nav>
   </header>
 
   <!-- Admin toggle -->
   <div class="admin-toggle-bar">
-    <a class="admin-toggle-btn" href="queue.html" style="text-decoration:none;margin-right:8px">👥 Queue</a>
     <button class="admin-toggle-btn" id="admin-toggle-btn" onclick="openAdminModal()">⚙ Admin</button>
   </div>
 

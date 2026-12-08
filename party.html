@@ -101,9 +101,6 @@
   .public-view .chip:hover { transform:none; background:rgba(61,232,232,.08); }
 
   /* Board */
-  .board-title { text-align:center; margin-bottom:18px; }
-  .board-title span { display:inline-block; font-family:'Inter','Sarabun',sans-serif; font-weight:700; font-size:clamp(18px,2.6vw,26px); color:var(--gold2); background:rgba(200,149,42,.08); border:1px solid rgba(245,200,66,.3); padding:8px 24px; border-radius:8px; }
-  #party-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:18px; }
 
   .party-card { background:var(--bg2); border:1px solid var(--border); border-radius:10px; overflow:hidden; animation:fadeIn .3s ease; }
   .party-head { display:flex; align-items:center; gap:10px; padding:10px 14px; background:var(--bg3); border-bottom:1px solid var(--border); }
@@ -153,6 +150,31 @@
   .rem-in { width:100%; background:var(--bg3); border:1px solid var(--border); color:var(--text); font-family:'Inter','Sarabun',sans-serif; font-size:13px; padding:6px 8px; border-radius:6px; outline:none; text-align:center; }
   .rem-in:focus { border-color:var(--gold); }
 
+
+  /* Team sections */
+  .team-tabs { display:flex; gap:8px; justify-content:center; margin-bottom:20px; flex-wrap:wrap; }
+  .team-tab { background:none; border:1px solid var(--border); color:var(--muted); font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase; padding:7px 16px; border-radius:20px; cursor:pointer; transition:all .2s; }
+  .team-tab:hover { color:var(--gold); border-color:var(--gold); }
+  .team-tab.on { color:var(--bg); background:linear-gradient(135deg,var(--gold),var(--gold2)); border-color:var(--gold); }
+  .team-section { margin-bottom:40px; }
+  .team-bar { display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; margin-bottom:18px; }
+  .team-title { display:inline-block; font-family:'Inter','Sarabun',sans-serif; font-weight:700; font-size:clamp(18px,2.6vw,26px); color:var(--gold2); background:rgba(200,149,42,.08); border:1px solid rgba(245,200,66,.3); padding:8px 24px; border-radius:8px; }
+  .team-title-in { font-family:'Inter','Sarabun',sans-serif; font-weight:700; font-size:20px; color:var(--gold2); background:rgba(200,149,42,.08); border:1px solid rgba(245,200,66,.3); padding:8px 16px; border-radius:8px; outline:none; text-align:center; min-width:260px; }
+  .team-title-in:focus { border-color:var(--gold2); }
+  .team-meta { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--muted); }
+  .party-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(560px,1fr)); gap:18px; }
+
+  /* Drag & drop */
+  body:not(.public-view) .pool { position:sticky; top:8px; z-index:20; box-shadow:0 8px 24px rgba(0,0,0,.45); }
+  body:not(.public-view) .chip { cursor:grab; user-select:none; }
+  .chip.sel { background:rgba(245,200,66,.2); border-color:var(--gold2); color:var(--gold2); }
+  .drag-handle { cursor:grab; color:var(--muted); user-select:none; }
+  .drag-handle:hover { color:var(--gold); }
+  .dragging { opacity:.4; }
+  .slot.drop-over { background:rgba(61,232,232,.14); box-shadow:inset 0 0 0 2px var(--cyan); }
+  .pool.drop-over { border-color:var(--red); background:rgba(255,79,110,.06); }
+  body.picking .slot { cursor:copy; }
+  body.picking .slot:hover { background:rgba(245,200,66,.08); }
   .empty-board { text-align:center; padding:50px; color:var(--muted); font-family:'JetBrains Mono',monospace; }
 
   /* Modal */
@@ -177,11 +199,18 @@
 
   @media (max-width:640px) {
     .wrap { padding:0 10px 60px; }
-    #party-grid { grid-template-columns:1fr; }
+    .party-grid { grid-template-columns:1fr; }
+    .team-title-in { min-width:0; width:100%; }
     .cols, .slot { grid-template-columns:20px 1.1fr 1.4fr 0.9fr; gap:6px; padding-left:10px; padding-right:10px; }
     .cols span:nth-child(5), .slot > :nth-child(5) { display:none; }
     .role-pill, .role-sel { font-size:11px; padding:4px 6px; }
   }
+
+  /* === Page switcher (shared by index / queue / party) === */
+  .page-nav { display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:16px; position:relative; z-index:200; }
+  .page-nav a { font-family:'JetBrains Mono',monospace; font-size:12px; letter-spacing:1px; text-transform:uppercase; color:var(--muted); text-decoration:none; border:1px solid var(--border); padding:6px 14px; border-radius:4px; transition:all .2s; background:none; }
+  .page-nav a:hover { color:var(--gold); border-color:var(--gold); }
+  .page-nav a.here { color:var(--gold2); border-color:var(--gold); background:rgba(200,149,42,.08); pointer-events:none; }
 </style>
 </head>
 <body class="public-view">
@@ -190,11 +219,11 @@
   <header>
     <div class="title-sub">Ragnarok Origin Classic · Guild Management</div>
     <h1>Party Planner</h1>
-    <div class="nav">
+    <nav class="page-nav">
       <a href="index.html">⚔ Auction Planner</a>
       <a href="queue.html">👥 Queue</a>
-      <a href="party.html" class="here">🛡 Parties</a>
-    </div>
+      <a href="party.html" class="here">🛡 Party Planner</a>
+    </nav>
   </header>
 
   <div id="banner"></div>
@@ -221,9 +250,6 @@
 
   <!-- Admin toolbar -->
   <div class="toolbar admin-only">
-    <label for="title-input">Title</label>
-    <input id="title-input" type="text" maxlength="80" oninput="window.setTitle(this.value)">
-    <button class="btn btn-cyan" onclick="window.addParty()">＋ Add Party</button>
     <button class="btn btn-outline" onclick="window.autoFill()">⚡ Auto-fill Empty Slots</button>
     <span class="tb-spacer"></span>
     <button class="btn btn-outline" onclick="window.copyText()">📋 Copy as Text</button>
@@ -231,15 +257,15 @@
   </div>
 
   <!-- Unassigned pool -->
-  <div class="pool">
+  <div class="pool" id="pool">
     <div class="pool-head">Not in a party: <strong id="pool-count">0</strong>
-      <span class="admin-only" style="text-transform:none;letter-spacing:0;">· click a name to drop them in the next empty slot</span>
+      <span class="admin-only" style="text-transform:none;letter-spacing:0;">· drag a name onto a slot · or tap a name, then tap a slot · drag a slot’s ⠿ here to remove</span>
     </div>
     <div class="pool-chips" id="pool-chips"></div>
   </div>
 
-  <div class="board-title"><span id="board-title">Guild TEAM 1 Elite</span></div>
-  <div id="party-grid"></div>
+  <div class="team-tabs" id="team-tabs"></div>
+  <div id="board"></div>
 </div>
 
 <datalist id="member-list"></datalist>
@@ -295,6 +321,7 @@ const REF_QUEUE = doc(db, 'queue', 'data');         // member list (shared)
 const REF_PARTY = doc(db, 'party', 'data');         // this page's data
 const DEFAULT_PW  = 'admin1234';
 const SESSION_KEY = 'rooc_admin_user';              // same key as queue.html
+const TAB_KEY     = 'rooc_party_tab';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 const ROLES = ['DPS Main', 'DPS Secondary', 'Support / Utility', 'Healer / Support', 'Tank'];
@@ -304,11 +331,12 @@ const POS_CLASS = { 'RUN 1':'p-run1', 'RUN 2':'p-run2', 'RUN 3':'p-run3', 'RUN 4
 const SLOT_ROLES = ['DPS Main', 'DPS Secondary', 'Support / Utility', 'Healer / Support', 'Healer / Support'];
 const SLOTS = 5;
 const DEFAULT_REMARK = '- ทีมบุก';
-const DEFAULT_TITLE = 'Guild TEAM 1 Elite (อีหลีดี)';
+const DEFAULT_TITLES = ['Guild TEAM 1 Elite (อีหลีดี)', 'Guild TEAM 2'];
 
 const newSlot  = (role) => ({ role, name:'', uid:'', pos:'RUN 1', remark:DEFAULT_REMARK });
 const newParty = () => ({ slots: SLOT_ROLES.map(newSlot) });
-const defaultBoard = () => ({ title: DEFAULT_TITLE, parties: Array.from({ length: 8 }, newParty) });
+const newTeam  = (i) => ({ title: DEFAULT_TITLES[i] || `Guild TEAM ${i + 1}`, parties: Array.from({ length: 8 }, newParty) });
+const defaultBoard = () => ({ teams: [newTeam(0), newTeam(1)] });
 
 // ─── State ────────────────────────────────────────────────────────────────────
 let board = defaultBoard();
@@ -317,6 +345,9 @@ let isAdmin = false, previewing = false, currentUser = null;
 let pendingRender = false;
 let saveTimer = null;
 let lastSearch = '';
+let picked = null;           // uid picked by tap (mobile-friendly placement)
+let tab = 'all';
+try { tab = localStorage.getItem(TAB_KEY) || 'all'; } catch (e) {}
 
 const editing = () => isAdmin && !previewing;
 
@@ -324,14 +355,26 @@ function esc(s) {
   return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
 const keyOf = (s) => s.uid ? 'u:' + s.uid.toLowerCase() : (s.name ? 'n:' + s.name.trim().toLowerCase() : '');
+const allSlots = () => board.teams.flatMap(t => t.parties.flatMap(p => p.slots));
+const slotAt = (ti, pi, si) => board.teams[ti].parties[pi].slots[si];
+const teamLabel = (ti) => `Team ${ti + 1}`;
 
-function normalize(d) {
-  const out = { title: typeof d.title === 'string' ? d.title : DEFAULT_TITLE, parties: [] };
-  (Array.isArray(d.parties) ? d.parties : []).forEach(p => {
+function normParties(arr) {
+  return (Array.isArray(arr) ? arr : []).map(p => {
     const slots = Array.isArray(p.slots) ? p.slots : [];
-    out.parties.push({ slots: Array.from({ length: SLOTS }, (_, i) => ({ ...newSlot(SLOT_ROLES[i]), ...(slots[i] || {}) })) });
+    return { slots: Array.from({ length: SLOTS }, (_, i) => ({ ...newSlot(SLOT_ROLES[i]), ...(slots[i] || {}) })) };
   });
-  return out;
+}
+function normalize(d) {
+  let teams;
+  if (Array.isArray(d.teams)) {
+    teams = d.teams.map((t, i) => ({ title: typeof t.title === 'string' ? t.title : (DEFAULT_TITLES[i] || ''), parties: normParties(t.parties) }));
+  } else {
+    // migrate the single-team format from the first version
+    teams = [{ title: typeof d.title === 'string' ? d.title : DEFAULT_TITLES[0], parties: normParties(d.parties) }];
+  }
+  while (teams.length < 2) teams.push(newTeam(teams.length));
+  return { teams };
 }
 
 function findMember(text) {
@@ -351,7 +394,7 @@ async function saveNow() {
   clearTimeout(saveTimer);
   setSaveState('Saving…');
   try {
-    await setDoc(REF_PARTY, { title: board.title, parties: board.parties, updatedAt: new Date(), updatedBy: currentUser || '' });
+    await setDoc(REF_PARTY, { teams: board.teams, updatedAt: new Date(), updatedBy: currentUser || '' });
     setSaveState('✓ Saved ' + new Date().toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' }), 'var(--green)');
   } catch (e) {
     setSaveState('✕ Save failed', 'var(--red)');
@@ -383,29 +426,28 @@ onSnapshot(REF_PARTY, snap => {
 
 function focusInBoard() {
   const a = document.activeElement;
-  return a && (a.closest('#party-grid') || a.id === 'title-input');
+  return a && a.closest && a.closest('#board') && a.matches('input, select');
 }
 function safeRender() {
-  if (editing() && focusInBoard()) { pendingRender = true; return; }
+  if (editing() && (focusInBoard() || dragSrc)) { pendingRender = true; return; }
   renderAll();
 }
 document.addEventListener('focusout', () => {
-  setTimeout(() => { if (pendingRender && !focusInBoard()) { pendingRender = false; renderAll(); } }, 50);
+  setTimeout(() => { if (pendingRender && !focusInBoard() && !dragSrc) { pendingRender = false; renderAll(); } }, 50);
 });
 
 // ─── Render ───────────────────────────────────────────────────────────────────
 function counts() {
   const c = {};
-  board.parties.forEach(p => p.slots.forEach(s => { const k = keyOf(s); if (k) c[k] = (c[k] || 0) + 1; }));
+  allSlots().forEach(s => { const k = keyOf(s); if (k) c[k] = (c[k] || 0) + 1; });
   return c;
 }
 
 function renderAll() {
   document.body.classList.toggle('public-view', !editing());
-  document.getElementById('board-title').textContent = board.title || DEFAULT_TITLE;
-  const ti = document.getElementById('title-input');
-  if (document.activeElement !== ti) ti.value = board.title || '';
+  if (!editing()) setPicked(null, true);
   renderBanner();
+  renderTabs();
   renderBoard();
   renderPool();
   renderStats();
@@ -413,46 +455,73 @@ function renderAll() {
 }
 
 function renderStats() {
-  const total = board.parties.length * SLOTS;
-  const filled = board.parties.reduce((n, p) => n + p.slots.filter(s => s.name).length, 0);
+  const slots = allSlots();
+  const filled = slots.filter(s => s.name).length;
   const dup = Object.values(counts()).filter(v => v > 1).length;
-  document.getElementById('st-parties').textContent = board.parties.length;
+  document.getElementById('st-parties').textContent = board.teams.reduce((n, t) => n + t.parties.length, 0);
   document.getElementById('st-filled').textContent = filled;
-  document.getElementById('st-open').textContent = total - filled;
+  document.getElementById('st-open').textContent = slots.length - filled;
   document.getElementById('st-dup').textContent = dup;
 }
 
+function renderTabs() {
+  const opts = [['all', 'All Teams'], ...board.teams.map((_, i) => [String(i), teamLabel(i)])];
+  if (!opts.some(o => o[0] === tab)) tab = 'all';
+  document.getElementById('team-tabs').innerHTML = opts.map(([v, l]) =>
+    `<button class="team-tab${v === tab ? ' on' : ''}" onclick="window.setTab('${v}')">${l}</button>`).join('');
+}
+window.setTab = function(v) {
+  tab = v;
+  try { localStorage.setItem(TAB_KEY, v); } catch (e) {}
+  renderTabs(); renderBoard();
+};
+
 function renderBoard() {
-  const grid = document.getElementById('party-grid');
-  if (board.parties.length === 0) {
-    grid.innerHTML = `<div class="empty-board">No parties yet.${editing() ? ' Click “＋ Add Party”.' : ''}</div>`;
-    return;
-  }
   const c = counts();
   const ed = editing();
   const q = lastSearch.toLowerCase();
-
-  grid.innerHTML = board.parties.map((p, pi) => {
-    const filled = p.slots.filter(s => s.name).length;
-    return `<div class="party-card">
-      <div class="party-head">
-        <span class="party-tab">Party ${pi + 1}</span>
-        <span class="party-count${filled === SLOTS ? ' full' : ''}">${filled}/${SLOTS}</span>
-        <span class="grow"></span>
-        ${ed ? `<button class="icon-btn" onclick="window.removeParty(${pi})" title="Remove party">✕</button>` : ''}
+  document.getElementById('board').innerHTML = board.teams.map((t, ti) => {
+    if (tab !== 'all' && tab !== String(ti)) return '';
+    const filled = t.parties.reduce((n, p) => n + p.slots.filter(s => s.name).length, 0);
+    const total = t.parties.length * SLOTS;
+    const title = ed
+      ? `<input class="team-title-in" maxlength="80" data-ti="${ti}" data-f="title" value="${esc(t.title)}" placeholder="${esc(DEFAULT_TITLES[ti] || 'Team name')}">`
+      : `<span class="team-title">${esc(t.title || DEFAULT_TITLES[ti] || teamLabel(ti))}</span>`;
+    const cards = t.parties.length
+      ? t.parties.map((p, pi) => partyHtml(p, ti, pi, ed, c, q)).join('')
+      : `<div class="empty-board">No parties yet.${ed ? ' Click “＋ Add Party”.' : ''}</div>`;
+    return `<section class="team-section">
+      <div class="team-bar">
+        ${title}
+        <span class="team-meta">${filled}/${total}</span>
+        ${ed ? `<button class="btn btn-cyan" onclick="window.addParty(${ti})">＋ Add Party</button>
+                <button class="btn btn-outline" onclick="window.clearTeam(${ti})">↺ Clear Team</button>` : ''}
       </div>
-      <div class="cols"><span>#</span><span>Role / Position</span><span>Member</span><span>Position</span><span>Remark / Room</span></div>
-      ${p.slots.map((s, si) => slotHtml(s, pi, si, ed, c, q)).join('')}
-    </div>`;
+      <div class="party-grid">${cards}</div>
+    </section>`;
   }).join('');
 }
 
-function slotHtml(s, pi, si, ed, c, q) {
+function partyHtml(p, ti, pi, ed, c, q) {
+  const filled = p.slots.filter(s => s.name).length;
+  return `<div class="party-card">
+    <div class="party-head">
+      <span class="party-tab">Party ${pi + 1}</span>
+      <span class="party-count${filled === SLOTS ? ' full' : ''}">${filled}/${SLOTS}</span>
+      <span class="grow"></span>
+      ${ed ? `<button class="icon-btn" onclick="window.removeParty(${ti},${pi})" title="Remove party">✕</button>` : ''}
+    </div>
+    <div class="cols"><span>#</span><span>Role / Position</span><span>Member</span><span>Position</span><span>Remark / Room</span></div>
+    ${p.slots.map((s, si) => slotHtml(s, ti, pi, si, ed, c, q)).join('')}
+  </div>`;
+}
+
+function slotHtml(s, ti, pi, si, ed, c, q) {
   const k = keyOf(s);
   const dup = ed && k && c[k] > 1;
   const me = q && s.name && (s.name.toLowerCase().includes(q) || (s.uid && s.uid.toLowerCase() === q));
   const cls = `slot${dup ? ' dup' : ''}${me ? ' me' : ''}`;
-  const d = `data-pi="${pi}" data-si="${si}"`;
+  const d = `data-ti="${ti}" data-pi="${pi}" data-si="${si}"`;
 
   if (!ed) {
     return `<div class="${cls}">
@@ -464,14 +533,14 @@ function slotHtml(s, pi, si, ed, c, q) {
     </div>`;
   }
   const unknown = s.name && !s.uid ? ' unknown' : '';
-  return `<div class="${cls}" title="${dup ? 'This member is in more than one slot' : ''}">
-    <span class="slot-num">${si + 1}</span>
+  return `<div class="${cls}" ${d} data-drop="slot" title="${dup ? 'This member is in more than one slot' : ''}">
+    <span class="slot-num${s.name ? ' drag-handle' : ''}" ${s.name ? `draggable="true" data-drag="slot" ${d} title="Drag to move / swap"` : ''}>${s.name ? '⠿' : si + 1}</span>
     <select class="role-sel ${ROLE_CLASS[s.role] || 'r-sup'}" ${d} data-f="role">
       ${ROLES.map(r => `<option${r === s.role ? ' selected' : ''}>${r}</option>`).join('')}
     </select>
     <div class="mem-wrap">
       <input class="mem-in${unknown}" list="member-list" ${d} data-f="name" value="${esc(s.name)}" placeholder="— open —" title="${unknown ? 'Not in the queue member list' : esc(s.uid)}">
-      ${s.name ? `<button class="mem-clr" onclick="window.clearSlot(${pi},${si})" title="Clear">×</button>` : ''}
+      ${s.name ? `<button class="mem-clr" onclick="window.clearSlot(${ti},${pi},${si})" title="Clear">×</button>` : ''}
     </div>
     <select class="pos-sel ${POS_CLASS[s.pos] || 'p-standby'}" ${d} data-f="pos">
       ${POSITIONS.map(x => `<option${x === s.pos ? ' selected' : ''}>${x}</option>`).join('')}
@@ -480,18 +549,24 @@ function slotHtml(s, pi, si, ed, c, q) {
   </div>`;
 }
 
-function renderPool() {
+function freeMembers() {
   const placed = new Set();
-  board.parties.forEach(p => p.slots.forEach(s => {
+  allSlots().forEach(s => {
     if (s.uid) placed.add('u:' + s.uid.toLowerCase());
     if (s.name) placed.add('n:' + s.name.trim().toLowerCase());
-  }));
-  const free = members
+  });
+  return members
     .filter(m => !placed.has('u:' + String(m.uid).toLowerCase()) && !placed.has('n:' + String(m.name).trim().toLowerCase()))
     .sort((a, b) => (a.queueNum ?? 1e9) - (b.queueNum ?? 1e9) || String(a.name).localeCompare(String(b.name)));
+}
+
+function renderPool() {
+  const free = freeMembers();
+  const ed = editing();
+  if (picked && !free.some(m => String(m.uid) === picked)) setPicked(null, true);
   document.getElementById('pool-count').textContent = free.length;
   document.getElementById('pool-chips').innerHTML = free.length
-    ? free.map(m => `<span class="chip" onclick="window.placeMember('${esc(m.uid)}')">${esc(m.name)}${m.role ? `<small>${esc(m.role)}</small>` : ''}</span>`).join('')
+    ? free.map(m => `<span class="chip${picked === String(m.uid) ? ' sel' : ''}" ${ed ? `draggable="true" data-drag="pool" data-uid="${esc(m.uid)}"` : ''} onclick="window.pickMember('${esc(m.uid)}')">${esc(m.name)}${m.role ? `<small>${esc(m.role)}</small>` : ''}</span>`).join('')
     : `<span style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:12px;">${members.length ? 'Everyone is placed ✓' : 'No members in the queue list yet.'}</span>`;
 }
 
@@ -510,11 +585,11 @@ function renderBanner() {
 }
 
 // ─── Editing (event delegation) ───────────────────────────────────────────────
-const grid = document.getElementById('party-grid');
-grid.addEventListener('change', e => {
+const boardEl = document.getElementById('board');
+boardEl.addEventListener('change', e => {
   const el = e.target; const f = el.dataset.f;
-  if (!f || f === 'remark') return;
-  const s = board.parties[+el.dataset.pi].slots[+el.dataset.si];
+  if (!f || f === 'remark' || f === 'title') return;
+  const s = slotAt(+el.dataset.ti, +el.dataset.pi, +el.dataset.si);
   if (f === 'name') {
     const val = el.value.trim();
     const m = findMember(val);
@@ -527,78 +602,174 @@ grid.addEventListener('change', e => {
   pendingRender = false;
   renderAll();
 });
-grid.addEventListener('input', e => {
+boardEl.addEventListener('input', e => {
   const el = e.target;
-  if (el.dataset.f !== 'remark') return;
-  board.parties[+el.dataset.pi].slots[+el.dataset.si].remark = el.value;
-  saveSoon();
+  if (el.dataset.f === 'remark') {
+    slotAt(+el.dataset.ti, +el.dataset.pi, +el.dataset.si).remark = el.value;
+    saveSoon();
+  } else if (el.dataset.f === 'title') {
+    board.teams[+el.dataset.ti].title = el.value;
+    saveSoon();
+  }
 });
 
-window.setTitle = function(v) {
-  board.title = v;
-  document.getElementById('board-title').textContent = v || DEFAULT_TITLE;
-  saveSoon();
+// Tap-to-place: tap a pool name, then tap any slot row
+function setPicked(uid, quiet) {
+  picked = uid;
+  document.body.classList.toggle('picking', !!uid);
+  if (!quiet) renderPool();
+}
+window.pickMember = function(uid) {
+  if (!editing()) return;
+  setPicked(picked === String(uid) ? null : String(uid));
+  if (picked) toast('Now tap a slot to place them', '');
 };
+boardEl.addEventListener('click', e => {
+  if (!picked || !editing()) return;
+  const row = e.target.closest('[data-drop="slot"]');
+  if (!row || e.target.closest('.mem-clr')) return;
+  e.preventDefault();
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  placeInto(picked, +row.dataset.ti, +row.dataset.pi, +row.dataset.si);
+  setPicked(null, true);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && picked) setPicked(null); });
 
-window.clearSlot = function(pi, si) {
-  const s = board.parties[pi].slots[si];
+function placeInto(uid, ti, pi, si) {
+  const m = members.find(x => String(x.uid) === String(uid));
+  if (!m) return;
+  const s = slotAt(ti, pi, si);
+  const prev = s.name;
+  s.name = m.name; s.uid = String(m.uid);
+  saveNow(); renderAll();
+  toast(prev ? `✓ ${m.name} replaced ${prev}` : `✓ ${m.name} → ${teamLabel(ti)} · Party ${pi + 1}`, 'success');
+}
+
+// ─── Drag & drop ──────────────────────────────────────────────────────────────
+let dragSrc = null;   // { type:'pool', uid } | { type:'slot', ti, pi, si }
+const poolEl = document.getElementById('pool');
+
+document.addEventListener('dragstart', e => {
+  const el = e.target.closest && e.target.closest('[data-drag]');
+  if (!el || !editing()) return;
+  dragSrc = el.dataset.drag === 'pool'
+    ? { type:'pool', uid: el.dataset.uid }
+    : { type:'slot', ti:+el.dataset.ti, pi:+el.dataset.pi, si:+el.dataset.si };
+  e.dataTransfer.effectAllowed = 'move';
+  try { e.dataTransfer.setData('text/plain', 'member'); } catch (err) {}
+  const ghost = dragSrc.type === 'slot' ? el.closest('.slot') : el;
+  if (ghost && e.dataTransfer.setDragImage) e.dataTransfer.setDragImage(ghost, 20, 16);
+  setTimeout(() => (dragSrc.type === 'slot' ? el.closest('.slot') : el).classList.add('dragging'), 0);
+});
+document.addEventListener('dragend', () => {
+  document.querySelectorAll('.dragging, .drop-over').forEach(x => x.classList.remove('dragging', 'drop-over'));
+  dragSrc = null;
+  if (pendingRender) { pendingRender = false; renderAll(); }
+});
+
+function dropTarget(e) {
+  if (!dragSrc) return null;
+  const row = e.target.closest && e.target.closest('[data-drop="slot"]');
+  if (row) return row;
+  if (dragSrc.type === 'slot' && poolEl.contains(e.target)) return poolEl;
+  return null;
+}
+document.addEventListener('dragover', e => {
+  const t = dropTarget(e);
+  if (!t) return;
+  e.preventDefault();
+  e.dataTransfer.dropEffect = 'move';
+  document.querySelectorAll('.drop-over').forEach(x => { if (x !== t) x.classList.remove('drop-over'); });
+  t.classList.add('drop-over');
+});
+document.addEventListener('dragleave', e => {
+  const t = dropTarget(e);
+  if (t && !t.contains(e.relatedTarget)) t.classList.remove('drop-over');
+});
+document.addEventListener('drop', e => {
+  const t = dropTarget(e);
+  if (!t) return;
+  e.preventDefault();
+  const src = dragSrc;
+  dragSrc = null;
+  t.classList.remove('drop-over');
+
+  if (t === poolEl) {                       // slot → pool : unassign
+    const s = slotAt(src.ti, src.pi, src.si);
+    const n = s.name; s.name = ''; s.uid = '';
+    saveNow(); renderAll(); toast(`↩ ${n} removed from party`, '');
+    return;
+  }
+  const ti = +t.dataset.ti, pi = +t.dataset.pi, si = +t.dataset.si;
+  if (src.type === 'pool') return placeInto(src.uid, ti, pi, si);
+
+  if (src.ti === ti && src.pi === pi && src.si === si) return;
+  const a = slotAt(src.ti, src.pi, src.si), b = slotAt(ti, pi, si);
+  [a.name, b.name] = [b.name, a.name];
+  [a.uid, b.uid] = [b.uid, a.uid];
+  saveNow(); renderAll();
+  toast(a.name ? `⇄ Swapped ${b.name} and ${a.name}` : `→ ${b.name} moved to ${teamLabel(ti)} · Party ${pi + 1}`, 'success');
+});
+
+// ─── Actions ──────────────────────────────────────────────────────────────────
+window.clearSlot = function(ti, pi, si) {
+  const s = slotAt(ti, pi, si);
   s.name = ''; s.uid = '';
   saveNow(); renderAll();
 };
 
-window.placeMember = function(uid) {
-  if (!editing()) return;
-  const m = members.find(x => String(x.uid) === String(uid));
-  if (!m) return;
-  for (const p of board.parties) for (const s of p.slots) {
-    if (!s.name) { s.name = m.name; s.uid = String(m.uid); saveNow(); renderAll(); toast(`✓ ${m.name} placed`, 'success'); return; }
-  }
-  toast('No empty slots — add a party first', 'error');
-};
-
-window.addParty = function() {
-  board.parties.push(newParty());
+window.addParty = function(ti) {
+  board.teams[ti].parties.push(newParty());
   saveNow(); renderAll();
-  toast(`＋ Party ${board.parties.length} added`, 'success');
+  toast(`＋ ${teamLabel(ti)} · Party ${board.teams[ti].parties.length} added`, 'success');
 };
 
-window.removeParty = function(pi) {
-  const filled = board.parties[pi].slots.filter(s => s.name).length;
-  const go = () => { board.parties.splice(pi, 1); saveNow(); renderAll(); toast(`Party removed — later parties renumbered`, ''); };
+window.removeParty = function(ti, pi) {
+  const filled = board.teams[ti].parties[pi].slots.filter(s => s.name).length;
+  const go = () => { board.teams[ti].parties.splice(pi, 1); saveNow(); renderAll(); toast(`Party removed — later parties renumbered`, ''); };
   if (!filled) return go();
-  askConfirm(`Remove Party ${pi + 1}?`, `It has <strong>${filled}</strong> member(s). They’ll go back to the “Not in a party” list.`, 'Remove', go);
+  askConfirm(`Remove ${teamLabel(ti)} · Party ${pi + 1}?`, `It has <strong>${filled}</strong> member(s). They’ll go back to the “Not in a party” list.`, 'Remove', go);
 };
 
 window.autoFill = function() {
-  const placed = new Set();
-  board.parties.forEach(p => p.slots.forEach(s => { const k = keyOf(s); if (k) placed.add(k); if (s.name) placed.add('n:' + s.name.trim().toLowerCase()); }));
-  const free = members
-    .filter(m => !placed.has('u:' + String(m.uid).toLowerCase()) && !placed.has('n:' + String(m.name).trim().toLowerCase()))
-    .sort((a, b) => (a.queueNum ?? 1e9) - (b.queueNum ?? 1e9));
+  const free = freeMembers();
+  const order = tab === 'all' ? board.teams.map((_, i) => i) : [+tab];
   const empty = [];
-  board.parties.forEach(p => p.slots.forEach(s => { if (!s.name) empty.push(s); }));
+  order.forEach(ti => board.teams[ti].parties.forEach(p => p.slots.forEach(s => { if (!s.name) empty.push(s); })));
   if (!free.length) return toast('Everyone is already placed', 'error');
   if (!empty.length) return toast('No empty slots', 'error');
   const n = Math.min(free.length, empty.length);
-  askConfirm('Auto-fill Empty Slots?', `Puts <strong>${n}</strong> unplaced member(s) into empty slots, in queue-number order. Roles stay as set on each slot.`, 'Fill', () => {
+  const where = tab === 'all' ? 'Team 1 first, then Team 2' : teamLabel(+tab);
+  askConfirm('Auto-fill Empty Slots?', `Puts <strong>${n}</strong> unplaced member(s) into empty slots (${where}), in queue-number order. Roles stay as set on each slot.`, 'Fill', () => {
     for (let i = 0; i < n; i++) { empty[i].name = free[i].name; empty[i].uid = String(free[i].uid); }
     saveNow(); renderAll(); toast(`⚡ ${n} member(s) placed`, 'success');
   });
 };
 
+window.clearTeam = function(ti) {
+  askConfirm(`Clear ${teamLabel(ti)}?`, `Empties every member slot in <strong>${esc(board.teams[ti].title || teamLabel(ti))}</strong>. Parties, roles, positions and remarks are kept.`, 'Clear', () => {
+    board.teams[ti].parties.forEach(p => p.slots.forEach(s => { s.name = ''; s.uid = ''; }));
+    saveNow(); renderAll(); toast(`↺ ${teamLabel(ti)} cleared`, 'success');
+  });
+};
+
 window.clearMembers = function() {
-  askConfirm('Clear All Members?', 'Empties every member slot. Parties, roles, positions and remarks are kept.', 'Clear', () => {
-    board.parties.forEach(p => p.slots.forEach(s => { s.name = ''; s.uid = ''; }));
+  askConfirm('Clear All Members?', 'Empties every member slot in <strong>both teams</strong>. Parties, roles, positions and remarks are kept.', 'Clear', () => {
+    allSlots().forEach(s => { s.name = ''; s.uid = ''; });
     saveNow(); renderAll(); toast('↺ All member slots cleared', 'success');
   });
 };
 
 window.copyText = async function() {
-  const lines = [board.title || DEFAULT_TITLE, ''];
-  board.parties.forEach((p, pi) => {
-    lines.push(`【Party ${pi + 1}】`);
-    p.slots.forEach((s, si) => lines.push(`${si + 1}. ${s.role} — ${s.name || '(open)'} — ${s.pos}${s.remark ? ' ' + s.remark : ''}`));
-    lines.push('');
+  const lines = [];
+  board.teams.forEach((t, ti) => {
+    if (tab !== 'all' && tab !== String(ti)) return;
+    lines.push(`═══ ${t.title || teamLabel(ti)} ═══`, '');
+    t.parties.forEach((p, pi) => {
+      lines.push(`【Party ${pi + 1}】`);
+      p.slots.forEach((s, si) => lines.push(`${si + 1}. ${s.role} — ${s.name || '(open)'} — ${s.pos}${s.remark ? ' ' + s.remark : ''}`));
+      lines.push('');
+    });
   });
   try { await navigator.clipboard.writeText(lines.join('\n')); toast('📋 Lineup copied — paste into chat', 'success'); }
   catch (e) { toast('Copy failed: ' + e.message, 'error'); }
@@ -612,21 +783,25 @@ window.doSearch = function(silent) {
   if (!q) { out.innerHTML = ''; if (!silent) renderBoard(); return; }
   const ql = q.toLowerCase();
   const hits = [];
-  board.parties.forEach((p, pi) => p.slots.forEach((s, si) => {
-    if (s.name && (s.name.toLowerCase().includes(ql) || (s.uid && s.uid.toLowerCase() === ql))) hits.push({ s, pi, si });
-  }));
+  board.teams.forEach((t, ti) => t.parties.forEach((p, pi) => p.slots.forEach((s, si) => {
+    if (s.name && (s.name.toLowerCase().includes(ql) || (s.uid && s.uid.toLowerCase() === ql))) hits.push({ s, ti, pi, si });
+  })));
   out.innerHTML = hits.length
     ? hits.map(h => `<div class="sr-card">
-        <div class="sr-party">Party ${h.pi + 1}</div>
+        <div class="sr-party">P${h.pi + 1}</div>
         <div style="flex:1;min-width:150px">
           <div class="sr-name">${esc(h.s.name)}</div>
-          <div class="sr-meta">Slot ${h.si + 1}${h.s.uid ? ' · UID ' + esc(h.s.uid) : ''}${h.s.remark ? ' · ' + esc(h.s.remark) : ''}</div>
+          <div class="sr-meta">${esc(board.teams[h.ti].title || teamLabel(h.ti))} · Party ${h.pi + 1} · Slot ${h.si + 1}${h.s.remark ? ' · ' + esc(h.s.remark) : ''}</div>
         </div>
         <span class="role-pill ${ROLE_CLASS[h.s.role] || 'r-sup'}">${esc(h.s.role)}</span>
         <span class="pos-pill ${POS_CLASS[h.s.pos] || 'p-standby'}">${esc(h.s.pos)}</span>
       </div>`).join('')
     : `<div class="sr-none">“${esc(q)}” isn’t in a party yet.</div>`;
-  if (!silent) renderBoard();
+  if (!silent) {
+    // make sure the found member's team is visible
+    if (hits.length && tab !== 'all' && !hits.some(h => String(h.ti) === tab)) { tab = 'all'; renderTabs(); }
+    renderBoard();
+  }
 };
 
 // ─── Auth (same scheme as queue.html) ─────────────────────────────────────────
