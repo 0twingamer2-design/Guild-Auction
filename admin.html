@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Guild Leader Dashboard</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Firebase SDK (v10 modular) -->
+  <script type="module">
+    import { initializeApp }     from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged }
+                                 from "https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js";
+    import { getFirestore, collection, query, orderBy, getDocs, where }
+                                 from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+    // ============================================================
+    //  FIREBASE CONFIGURATION — same as index.html
+    // ============================================================
+    const firebaseConfig = {
+      apiKey:            "YOUR_API_KEY",
+      authDomain:        "YOUR_PROJECT_ID.firebaseapp.com",
+      projectId:         "YOUR_PROJECT_ID",
+      storageBucket:     "YOUR_PROJECT_ID.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId:             "YOUR_APP_ID"
+    };
+
+    // ============================================================
+    //  ADMIN CONFIG
+    //  Replace with the Email you registered in Firebase Auth for
+    //  the admin account.  Only this email can access the dashboard.
+    // ============================================================
+    const ADMIN_EMAIL = "admin@yourguild.com";
+
+    // ── Init ────────────────────────────────────────────────────
+    const app  = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    const db   = getFirestore(app);
+
+    // ── DOM refs ─────────────────────────────────────────────────
+    const loginScreen     = document.getElementById("loginScreen");
+    const dashboard       = document.getElementById("dashboard");
+    const emailInput      = document.getElementById("adminEmail");
+    const passwordInput   = document.getElementById("adminPassword");
+    const loginBtn        = document.getElementById("loginBtn");
+    const loginError      = document.getElementById("loginError");
+    const logoutBtn       = document.getElementById("logoutBtn");
+    const adminEmailLabel = document.getElementById("adminEmailLabel");
+
+    // Filters
+    const filterWeek      = document.getElementById("filterWeek");
+    const filterMember    = document.getElementById("filterMember");
+    const applyFiltersBtn = document.getElementById("applyFilters");
+    const clearFiltersBtn = document.getElementById("clearFilters");
+
+    // Content
+    const gallery         = document.getElementById("gallery");
+    const emptyState      = document.getElementById("emptyState");
+    const countLabel      = document.getElementById("countLabel");
+    const loadingSpinner  = document.getElementById("loadingSpinner");
+
+    // Lightbox
+    const lightbox        = document.getElementById("lightbox");
+    const lightboxImg     = document.getElementById("lightboxImg");
+    const lightboxCaption = document.getElementById("lightboxCaption");
+    const closeLightbox   = document.getElementById("closeLightbox");
+
+    // ── Auth state ───────────────────────────────────────────────
+    onAuthStateChanged(auth, user => {
+      if (user && user.email === ADMIN_EMAIL) {
+        showDashboard(user);
+      } else if (user) {
+        // Logged in but not admin — sign them out immediately
+        signOut(auth);
+        showLoginError("Access denied: this account is not an admin.");
+      } else {
+        showLogin();
+      }
+    });
+
+    function showLogin() {
+      loginScreen.classList.remove("hidden");
+      dashboard.classList.add("hidden");
+    }
+
+    function showDashboard(user) {
+      loginScreen.classList.add("hidden");
+      dashboard.classList.remove("hidden");
+      adminEmailLabel.textContent = user.email;
+      loadSubmissions();
+    }
+
+    function showLoginError(msg) {
+      loginError.textContent = msg;
+      loginError.classList.remove("hidden");
+    }
+
+    // ── Login ────────────────────────────────────────────────────
+    loginBtn.addEventListener("click", async () => {
+      const email = emailInput.value.trim();
+      const pass  = passwordInput.value;
+      if (!email || !pass) { showLoginError("Enter your email and password."); return; }
+
+      loginBtn.disabled    = true;
+      loginBtn.textContent = "Signing in…";
+      loginError.classList.add("hidden");
+
+      try {
+        await signInWithEmailAndPassword(auth, email, pass);
+        // onAuthStateChanged handles the rest
+      } catch (err) {
+        showLoginError("Login failed: " + err.message);
+        loginBtn.disabled    = false;
+        loginBtn.textContent = "Enter the Hall";
+      }
+    });
+
+    // Allow Enter key to log in
+    passwordInput.addEventListener("keydown", e => { if (e.key === "Enter") loginBtn.click(); });
+
+    // ── Logout ───────────────────────────────────────────────────
+    logoutBtn.addEventListener("click", () => signOut(auth));
+
+    // ── Load submissions ─────────────────────────────────────────
+    async function loadSubmissions(weekFilter = "", memberFilter = "") {
+      gallery.innerHTML = "";
+      emptyState.classList.add("hidden");
+      loadingSpinner.classList.remove("hidden");
+      countLabel.textContent = "";
+
+      try {
+        let q = query(collection(db, "submissions"), orderBy("submittedAt", "desc"));
+        const snapshot = await getDocs(q);
+
+        let docs = snapshot.docs.map(d => ({ id: d.id, ...d.data() }));
+
+        // Client-side filtering (avoids needing composite Firestore indexes for MVP)
+        if (weekFilter)   docs = docs.filter(d => d.week === weekFilter);
+        if (memberFilter) docs = docs.filter(d =>
+          d.memberId.toLowerCase().includes(memberFilter.toLowerCase()) ||
+          d.nickname.toLowerCase().includes(memberFilter.toLowerCase())
+        );
+
+        loadingSpinner.classList.add("hidden");
+        countLabel.textContent = `${docs.length} submission${docs.length !== 1 ? "s" : ""}`;
+
+        if (docs.length === 0) { emptyState.classList.remove("hidden"); return; }
+
+        docs.forEach(doc => gallery.appendChild(buildCard(doc)));
+
+      } catch (err) {
+        loadingSpinner.classList.add("hidden");
+        console.error(err);
+        countLabel.textContent = "Error loading submissions.";
+      }
+    }
+
+    // ── Build a gallery card ─────────────────────────────────────
+    function buildCard(doc) {
+      const submittedAt = doc.submittedAt?.toDate
+        ? doc.submittedAt.toDate()
+        : new Date();
+
+      const dateStr = submittedAt.toLocaleDateString("en-US", {
+        weekday: "short", year: "numeric", month: "short", day: "numeric"
+      });
+      const timeStr = submittedAt.toLocaleTimeString("en-US", {
+        hour: "2-digit", minute: "2-digit"
+      });
+
+      const card = document.createElement("div");
+      card.className = "card-item group relative flex flex-col overflow-hidden rounded-xl cursor-pointer";
+
+      card.innerHTML = `
+        <!-- Thumbnail -->
+        <div class="relative overflow-hidden bg-black/30 aspect-video">
+          <img src="${doc.imageURL}" alt="Screenshot by ${doc.nickname}"
+               loading="lazy"
+               class="w-full h-full object-cover transition duration-300 group-hover:scale-105 group-hover:opacity-80" />
+          <!-- Week badge on image -->
+          <span class="absolute top-2 left-2 week-badge-sm">${doc.week ?? "–"}</span>
+          <!-- Expand icon -->
+          <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition">
+            <span class="bg-black/60 rounded-full p-2 text-lg">🔍</span>
+          </div>
+        </div>
+        <!-- Meta -->
+        <div class="p-3 flex-1 flex flex-col justify-between">
+          <div>
+            <p class="font-display text-sm font-semibold gold truncate">${escHtml(doc.nickname)}</p>
+            <p class="text-xs text-gray-400 truncate mt-0.5">${escHtml(doc.memberId)}</p>
+          </div>
+          <div class="mt-2 pt-2 border-t border-white/5">
+            <p class="text-xs text-gray-500">${dateStr}</p>
+            <p class="text-xs text-gray-600">${timeStr}</p>
+          </div>
+        </div>
+      `;
+
+      card.addEventListener("click", () => openLightbox(doc.imageURL, doc.nickname, doc.memberId, dateStr));
+      return card;
+    }
+
+    // ── Lightbox ─────────────────────────────────────────────────
+    function openLightbox(url, nickname, memberId, date) {
+      lightboxImg.src      = url;
+      lightboxCaption.innerHTML =
+        `<span class="gold font-semibold">${escHtml(nickname)}</span>
+         <span class="text-gray-400 text-xs ml-2">${escHtml(memberId)}</span>
+         <span class="text-gray-500 text-xs ml-2">· ${date}</span>`;
+      lightbox.classList.remove("hidden");
+      document.body.style.overflow = "hidden";
+    }
+
+    closeLightbox.addEventListener("click", closeLB);
+    lightbox.addEventListener("click", e => { if (e.target === lightbox) closeLB(); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") closeLB(); });
+
+    function closeLB() {
+      lightbox.classList.add("hidden");
+      lightboxImg.src = "";
+      document.body.style.overflow = "";
+    }
+
+    // ── Filters ──────────────────────────────────────────────────
+    applyFiltersBtn.addEventListener("click", () =>
+      loadSubmissions(filterWeek.value.trim(), filterMember.value.trim())
+    );
+    clearFiltersBtn.addEventListener("click", () => {
+      filterWeek.value   = "";
+      filterMember.value = "";
+      loadSubmissions();
+    });
+    filterWeek.addEventListener("keydown",   e => { if (e.key === "Enter") applyFiltersBtn.click(); });
+    filterMember.addEventListener("keydown", e => { if (e.key === "Enter") applyFiltersBtn.click(); });
+
+    // ── Utility ──────────────────────────────────────────────────
+    function escHtml(str = "") {
+      return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")
+                .replace(/"/g,"&quot;").replace(/'/g,"&#39;");
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #0F1117;
+      color: #E8E8E8;
+      min-height: 100vh;
+    }
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: radial-gradient(ellipse at 50% 0%, rgba(201,168,76,0.05) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .font-display { font-family: 'Cinzel', serif; }
+    .gold { color: #C9A84C; }
+
+    /* ── Login card ─────────────────────────────────── */
+    .login-card {
+      background: #1A1D2E;
+      border: 1px solid rgba(201,168,76,0.2);
+      border-radius: 1rem;
+    }
+
+    /* ── Inputs ─────────────────────────────────────── */
+    .field {
+      background: #0F1117;
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 0.5rem;
+      color: #E8E8E8;
+      padding: 0.6rem 0.875rem;
+      width: 100%;
+      font-size: 0.875rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+    .field:focus { border-color: #C9A84C; }
+    .field::placeholder { color: #555870; }
+
+    /* ── Buttons ─────────────────────────────────────── */
+    .btn-gold {
+      background: linear-gradient(135deg, #C9A84C, #a07d2c);
+      color: #0F1117;
+      font-family: 'Cinzel', serif;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      border: none;
+      border-radius: 0.5rem;
+      padding: 0.7rem 1.5rem;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.15s;
+      white-space: nowrap;
+    }
+    .btn-gold:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
+    .btn-gold:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-ghost {
+      background: rgba(255,255,255,0.06);
+      border: 1px solid rgba(255,255,255,0.1);
+      color: #E8E8E8;
+      border-radius: 0.5rem;
+      padding: 0.6rem 1rem;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: background 0.2s;
+    }
+    .btn-ghost:hover { background: rgba(255,255,255,0.1); }
+
+    /* ── Gallery grid ───────────────────────────────── */
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 1rem;
+    }
+
+    /* ── Gallery card ───────────────────────────────── */
+    .card-item {
+      background: #1A1D2E;
+      border: 1px solid rgba(201,168,76,0.12);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .card-item:hover {
+      border-color: rgba(201,168,76,0.4);
+      box-shadow: 0 4px 24px rgba(201,168,76,0.08);
+    }
+
+    /* ── Week badge on cards ────────────────────────── */
+    .week-badge-sm {
+      background: rgba(0,0,0,0.7);
+      border: 1px solid rgba(201,168,76,0.4);
+      color: #C9A84C;
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      letter-spacing: 0.08em;
+      border-radius: 999px;
+      padding: 0.15rem 0.5rem;
+    }
+
+    /* ── Header / top bar ───────────────────────────── */
+    .topbar {
+      background: #12151F;
+      border-bottom: 1px solid rgba(201,168,76,0.12);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+
+    /* ── Filter bar ─────────────────────────────────── */
+    .filterbar {
+      background: #1A1D2E;
+      border: 1px solid rgba(201,168,76,0.12);
+      border-radius: 0.75rem;
+    }
+
+    /* ── Lightbox ───────────────────────────────────── */
+    #lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.88);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    #lightboxImg {
+      max-width: 100%;
+      max-height: 78vh;
+      border-radius: 0.5rem;
+      border: 1px solid rgba(201,168,76,0.3);
+      object-fit: contain;
+    }
+
+    /* ── Gold divider ───────────────────────────────── */
+    .gold-line {
+      height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(201,168,76,0.35), transparent);
+    }
+
+    /* ── Spinner ────────────────────────────────────── */
+    .spinner {
+      width: 2.5rem; height: 2.5rem;
+      border: 3px solid rgba(201,168,76,0.2);
+      border-top-color: #C9A84C;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+  </style>
+</head>
+
+<body>
+
+  <!-- ══════════════════════════════════════════════════════
+       LOGIN SCREEN
+  ═══════════════════════════════════════════════════════ -->
+  <div id="loginScreen" class="flex items-center justify-center min-h-screen px-4 relative z-10">
+    <div class="login-card p-8 w-full max-w-sm shadow-2xl">
+      <div class="text-center mb-6">
+        <div class="text-4xl mb-3">🛡️</div>
+        <h1 class="font-display text-xl font-bold gold tracking-wider">LEADER DASHBOARD</h1>
+        <p class="text-xs text-gray-500 mt-1">Restricted to Guild Officers</p>
+      </div>
+
+      <div class="gold-line mb-6"></div>
+
+      <div class="mb-4">
+        <label class="block text-xs font-medium text-gray-400 mb-1.5 tracking-widest uppercase">Admin Email</label>
+        <input id="adminEmail" type="email" class="field" placeholder="admin@yourguild.com" />
+      </div>
+      <div class="mb-5">
+        <label class="block text-xs font-medium text-gray-400 mb-1.5 tracking-widest uppercase">Password</label>
+        <input id="adminPassword" type="password" class="field" placeholder="••••••••" />
+      </div>
+
+      <div id="loginError" class="hidden mb-4 text-xs text-red-400 bg-red-900/30 border border-red-800 rounded-lg px-3 py-2"></div>
+
+      <button id="loginBtn" class="btn-gold w-full text-sm">Enter the Hall</button>
+
+      <p class="text-center mt-5 text-xs text-gray-600">
+        <a href="index.html" class="text-gray-500 hover:text-gray-300 transition">← Back to Member Portal</a>
+      </p>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       DASHBOARD (hidden until logged in)
+  ═══════════════════════════════════════════════════════ -->
+  <div id="dashboard" class="hidden min-h-screen relative z-10">
+
+    <!-- Top bar -->
+    <header class="topbar px-6 py-3 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <span class="text-xl">⚔️</span>
+        <span class="font-display text-sm font-semibold gold tracking-wider">GUILD STATUS DASHBOARD</span>
+      </div>
+      <div class="flex items-center gap-3">
+        <span id="adminEmailLabel" class="text-xs text-gray-500 hidden sm:block"></span>
+        <button id="logoutBtn" class="btn-ghost text-xs px-3 py-1.5">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 py-8">
+
+      <!-- Filter bar -->
+      <div class="filterbar p-4 mb-6 flex flex-wrap gap-3 items-end">
+        <div class="flex-1 min-w-[160px]">
+          <label class="block text-xs text-gray-400 mb-1.5 tracking-widest uppercase">Filter by Week</label>
+          <input id="filterWeek" type="text" class="field" placeholder="e.g. 2024-W23" />
+        </div>
+        <div class="flex-1 min-w-[160px]">
+          <label class="block text-xs text-gray-400 mb-1.5 tracking-widest uppercase">Search Member</label>
+          <input id="filterMember" type="text" class="field" placeholder="Nickname or ID…" />
+        </div>
+        <div class="flex gap-2 items-end">
+          <button id="applyFilters" class="btn-gold text-sm px-4 py-2">Filter</button>
+          <button id="clearFilters" class="btn-ghost text-sm px-4 py-2">Clear</button>
+        </div>
+      </div>
+
+      <!-- Count + spinner row -->
+      <div class="flex items-center gap-3 mb-4">
+        <div id="loadingSpinner" class="spinner hidden"></div>
+        <span id="countLabel" class="text-sm text-gray-400 font-medium"></span>
+      </div>
+
+      <!-- Gallery grid -->
+      <div id="gallery" class="gallery-grid"></div>
+
+      <!-- Empty state -->
+      <div id="emptyState" class="hidden text-center py-24 text-gray-600">
+        <div class="text-5xl mb-4">🗺️</div>
+        <p class="font-display text-lg gold opacity-50">No submissions found</p>
+        <p class="text-sm mt-1">Try adjusting your filters, or wait for members to submit.</p>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- ══════════════════════════════════════════════════════
+       LIGHTBOX
+  ═══════════════════════════════════════════════════════ -->
+  <div id="lightbox" class="hidden">
+    <!-- Close button -->
+    <button id="closeLightbox"
+      class="absolute top-4 right-4 bg-black/70 hover:bg-black/90 text-white rounded-full w-9 h-9 flex items-center justify-center text-lg transition z-10">✕</button>
+
+    <img id="lightboxImg" alt="Full screenshot" />
+
+    <!-- Caption -->
+    <div id="lightboxCaption" class="mt-3 text-sm text-center px-4"></div>
+  </div>
+
+</body>
+</html>
