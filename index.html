@@ -1631,6 +1631,11 @@ async function getPassword() {
   } catch(e) { return DEFAULT_PW; }
 }
 
+const SESSION_KEY = 'rooc_admin_user';   // shared with queue.html / party.html
+function saveSession(u) { try { sessionStorage.setItem(SESSION_KEY, u); } catch(e) {} }
+function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {} }
+function getSession()   { try { return sessionStorage.getItem(SESSION_KEY); } catch(e) { return null; } }
+
 let adminUnlocked = false;
 
 window.openAdminModal = function() {
@@ -1654,6 +1659,7 @@ window.submitPassword = async function() {
   const pw  = await getPassword();
   if (val === pw) {
     window.closeModal();
+    if (!getSession()) saveSession('__legacy__');
     unlockAdmin();
   } else {
     document.getElementById('modal-error').textContent = '✕ Incorrect password';
@@ -1676,6 +1682,7 @@ function unlockAdmin() {
 
 function lockAdmin() {
   adminUnlocked = false;
+  clearSession();
   document.getElementById('admin-panel').classList.remove('open');
   document.getElementById('admin-toggle-btn').textContent = '⚙ Admin';
   document.getElementById('admin-toggle-btn').classList.remove('active');
@@ -2402,6 +2409,17 @@ function renderTimestamp(ts) {
 //  On load: subscribe to Firestore for live updates
 // ─────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
+  // Restore shared admin session (from queue.html / party.html / previous visit)
+  (async () => {
+    const saved = getSession();
+    if (!saved) return;
+    if (saved === '__legacy__') { unlockAdmin(); return; }
+    try {
+      const a = await getDoc(doc(db, 'admins', saved.toLowerCase()));
+      if (a.exists()) unlockAdmin(); else clearSession();
+    } catch(e) { clearSession(); }
+  })();
+
   // Show a subtle loading indicator in the search hint
   const hint = document.querySelector('.search-hint');
   hint.textContent = '⏳ Connecting to cloud…';
