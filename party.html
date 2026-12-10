@@ -270,23 +270,6 @@
 
 <datalist id="member-list"></datalist>
 
-<!-- Login modal -->
-<div class="modal-overlay" id="login-modal">
-  <div class="modal-box">
-    <h3>Admin Login</h3>
-    <p>Same accounts as the Queue page.</p>
-    <label class="m-label">Username</label>
-    <input class="m-input" type="text" id="login-user" placeholder="username" onkeydown="if(event.key==='Enter') document.getElementById('login-pw').focus()">
-    <label class="m-label">Password</label>
-    <input class="m-input" type="password" id="login-pw" placeholder="••••••••" onkeydown="if(event.key==='Enter') window.tryLogin()">
-    <div class="m-err" id="login-err"></div>
-    <div class="modal-actions">
-      <button class="btn btn-outline" onclick="window.closeLogin()">Cancel</button>
-      <button class="btn btn-gold" onclick="window.tryLogin()">Login</button>
-    </div>
-  </div>
-</div>
-
 <!-- Confirm modal -->
 <div class="modal-overlay" id="confirm-modal">
   <div class="modal-box">
@@ -302,6 +285,7 @@
 <div id="toast"></div>
 
 <script type="module">
+import { createAuth } from './auth.js';
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, onSnapshot }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
@@ -320,7 +304,6 @@ const REF_PW    = doc(db, 'auction', 'password');  // legacy password (shared)
 const REF_QUEUE = doc(db, 'queue', 'data');         // member list (shared)
 const REF_PARTY = doc(db, 'party', 'data');         // this page's data
 const DEFAULT_PW  = 'admin1234';
-const SESSION_KEY = 'rooc_admin_user';              // same key as queue.html
 const TAB_KEY     = 'rooc_party_tab';
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -804,64 +787,20 @@ window.doSearch = function(silent) {
   }
 };
 
-// ─── Auth (same scheme as queue.html) ─────────────────────────────────────────
-function hashPw(str) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0');
-}
-async function checkCreds(username, password) {
-  try {
-    const snap = await getDoc(REF_PW);
-    if (password === (snap.exists() ? snap.data().value : DEFAULT_PW)) return true;
-  } catch (e) {}
-  if (!username) return false;
-  try {
-    const a = await getDoc(doc(db, 'admins', username.toLowerCase()));
-    return a.exists() && a.data().passwordHash === hashPw(password);
-  } catch (e) { return false; }
-}
-
-window.openLogin = function() {
-  document.getElementById('login-modal').classList.add('open');
-  document.getElementById('login-err').textContent = '';
-  document.getElementById('login-pw').value = '';
-  setTimeout(() => document.getElementById('login-user').focus(), 80);
-};
-window.closeLogin = function() { document.getElementById('login-modal').classList.remove('open'); };
-window.tryLogin = async function() {
-  const u = document.getElementById('login-user').value.trim();
-  const p = document.getElementById('login-pw').value;
-  const err = document.getElementById('login-err');
-  err.textContent = 'Checking…';
-  if (await checkCreds(u, p)) {
-    currentUser = u || 'Admin';
-    try { sessionStorage.setItem(SESSION_KEY, u ? u.toLowerCase() : '__legacy__'); } catch (e) {}
-    window.closeLogin();
-    isAdmin = true; previewing = false; renderAll();
-    toast(`🔓 Logged in as ${currentUser}`, 'success');
-  } else {
-    err.textContent = 'Incorrect username or password.';
-    document.getElementById('login-pw').value = '';
+// ─── Auth (shared: auth.js) ───────────────────────────────────────────────────
+const auth = createAuth({
+  db,
+  onChange: (u, why) => {
+    isAdmin = !!u;
+    currentUser = u ? u.name : null;
+    if (!u || why === 'login') previewing = false;
+    renderAll();
+    if (why === 'login') toast(`🔓 Logged in as ${currentUser}`, 'success');
   }
-};
-window.logout = function() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
-  isAdmin = false; previewing = false; currentUser = null; renderAll();
-};
+});
+window.openLogin = function() { auth.openLogin(); };
+window.logout    = function() { auth.logout(); };
 window.togglePreview = function() { previewing = !previewing; renderAll(); };
-
-(async () => {
-  let saved = null;
-  try { saved = sessionStorage.getItem(SESSION_KEY); } catch (e) {}
-  if (!saved) { renderAll(); return; }
-  if (saved === '__legacy__') { currentUser = 'Admin'; isAdmin = true; renderAll(); return; }
-  try {
-    const a = await getDoc(doc(db, 'admins', saved));
-    if (a.exists()) { currentUser = a.data().username || saved; isAdmin = true; }
-  } catch (e) {}
-  renderAll();
-})();
 
 // ─── Confirm & toast ──────────────────────────────────────────────────────────
 let pendingConfirm = null;
@@ -882,7 +821,7 @@ function toast(msg, type = '') {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.className = '', 2800);
 }
 
-['login-modal', 'confirm-modal'].forEach(id =>
+['confirm-modal'].forEach(id =>
   document.getElementById(id).addEventListener('click', e => { if (e.target === e.currentTarget) document.getElementById(id).classList.remove('open'); }));
 </script>
 </body>

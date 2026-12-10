@@ -650,28 +650,6 @@
        onmouseout="this.style.borderColor='var(--border)';this.style.color='var(--muted)'">⚙ Admin</button>
   </div>
 
-  <!-- Admin login modal (inline, not the main gate) -->
-  <div class="modal-overlay" id="admin-login-modal">
-    <div class="modal-box">
-      <h3 style="font-family:'Playfair Display',serif;font-size:20px;color:var(--gold2);margin-bottom:8px;">Admin Login</h3>
-      <p style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:13px;margin-bottom:20px;">Enter your admin credentials to manage the queue.</p>
-      <label style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;">Username</label>
-      <input class="gate-input" type="text" id="admin-login-username" placeholder="username"
-        onkeydown="if(event.key==='Enter') document.getElementById('admin-login-pw').focus()"
-        style="margin-bottom:12px;letter-spacing:1px;">
-      <label style="font-family:'JetBrains Mono',monospace;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);display:block;margin-bottom:6px;">Password</label>
-      <input class="gate-input" type="password" id="admin-login-pw" placeholder="••••••••"
-        onkeydown="if(event.key==='Enter') window.tryAdminLogin()"
-        style="margin-bottom:12px;">
-      <div id="admin-login-error" style="color:var(--red);font-family:'JetBrains Mono',monospace;font-size:12px;min-height:16px;margin-bottom:12px;"></div>
-      <div style="display:flex;gap:10px;">
-        <button class="btn btn-gold" style="flex:1" onclick="window.tryAdminLogin()">LOGIN</button>
-        <button class="btn btn-outline" onclick="window.closeAdminLogin()">Cancel</button>
-      </div>
-      <p style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:11px;margin-top:14px;margin-bottom:0;text-align:center;">Leave username blank to use legacy password login</p>
-    </div>
-  </div>
-
   <!-- Main content (shown after auth) -->
   <div id="main-content">
 
@@ -911,6 +889,7 @@
 import { initializeApp }                                          from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection, getDocs, deleteDoc }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { createAuth, hashPw } from './auth.js';
 
 const firebaseConfig = {
   apiKey:            "AIzaSyCsuRffnvtEBE04p3XkuXsmz9BrUaW8iSw",
@@ -927,7 +906,6 @@ const REF_QUEUE  = doc(db, 'queue', 'data');
 const ADMINS_COL = collection(db, 'admins');          // admins/{username} → { username, passwordHash }
 
 const DEFAULT_PW = 'admin1234';
-const SESSION_KEY = 'rooc_admin_user';
 
 // ─── State ────────────────────────────────────────────────────────────────────
 let queue  = [];
@@ -939,13 +917,6 @@ let isAdmin = false;
 let currentAdminUser = null;   // username of logged-in admin
 let previewingPublic = false;  // admin toggled to preview public view
 
-// ─── Simple hash (FNV-1a, good enough for non-security passwords) ─────────────
-function hashPw(str) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = (h * 0x01000193) >>> 0; }
-  return h.toString(16).padStart(8, '0');
-}
-
 // ─── Admin registry helpers ───────────────────────────────────────────────────
 async function getAdmins() {
   try {
@@ -956,21 +927,6 @@ async function getAdmins() {
   } catch(e) { return []; }
 }
 
-async function checkAdminCredentials(username, password) {
-  // Also accept legacy single password for backwards compat
-  try {
-    const legacySnap = await getDoc(REF_PW);
-    const legacyPw = legacySnap.exists() ? legacySnap.data().value : DEFAULT_PW;
-    if (password === legacyPw) return true; // legacy match
-  } catch(e) {}
-  // Check admin registry
-  try {
-    const adminDoc = await getDoc(doc(db, 'admins', username.toLowerCase()));
-    if (!adminDoc.exists()) return false;
-    return adminDoc.data().passwordHash === hashPw(password);
-  } catch(e) { return false; }
-}
-
 async function addAdminUser(username, password) {
   const key = username.toLowerCase().trim();
   if (!key) throw new Error('Username cannot be empty');
@@ -979,17 +935,6 @@ async function addAdminUser(username, password) {
 
 async function removeAdminUser(username) {
   await deleteDoc(doc(db, 'admins', username.toLowerCase()));
-}
-
-// ─── Session persistence ──────────────────────────────────────────────────────
-function saveSession(username) {
-  try { sessionStorage.setItem(SESSION_KEY, username); } catch(e) {}
-}
-function clearSession() {
-  try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {}
-}
-function getSession() {
-  try { return sessionStorage.getItem(SESSION_KEY); } catch(e) { return null; }
 }
 
 // ─── Firebase queue persistence ───────────────────────────────────────────────
@@ -1025,57 +970,25 @@ onSnapshot(REF_QUEUE, (snap) => {
   if (hint) { hint.textContent = '⚠ Cloud connection failed — ' + err.message; hint.style.color = 'var(--red)'; }
 });
 
-// Restore session on load
-(async () => {
-  const savedUser = getSession();
-  if (savedUser) {
-    // Verify user still exists in registry
-    try {
-      const adminDoc = await getDoc(doc(db, 'admins', savedUser.toLowerCase()));
-      const legacySnap = await getDoc(REF_PW);
-      // Accept if in registry OR if it was the legacy single-admin session
-      if (adminDoc.exists() || savedUser === '__legacy__') {
-        currentAdminUser = savedUser === '__legacy__' ? 'Admin' : adminDoc.data().username;
-        enterAdminMode(false); // silent restore, no modal close needed
-      } else {
-        clearSession();
-      }
-    } catch(e) { clearSession(); }
+// ─── Auth (shared: auth.js) ───────────────────────────────────────────────────
+const auth = createAuth({
+  db,
+  onChange: (u) => {
+    if (u) {
+      const changed = !isAdmin || currentAdminUser !== u.name;
+      currentAdminUser = u.name;
+      if (changed) enterAdminMode();
+    } else {
+      isAdmin = false; currentAdminUser = null; previewingPublic = false;
+      document.body.classList.add('public-view');
+      updateBanner();
+      renderAll();
+    }
   }
-})();
+});
+window.openAdminLogin = function() { auth.openLogin(); };
 
-// ─── Admin login modal ────────────────────────────────────────────────────────
-window.openAdminLogin = function() {
-  document.getElementById('admin-login-modal').classList.add('open');
-  document.getElementById('admin-login-username').value = '';
-  document.getElementById('admin-login-pw').value = '';
-  document.getElementById('admin-login-error').textContent = '';
-  setTimeout(() => document.getElementById('admin-login-username').focus(), 80);
-};
-window.closeAdminLogin = function() {
-  document.getElementById('admin-login-modal').classList.remove('open');
-  document.getElementById('admin-login-pw').value = '';
-  document.getElementById('admin-login-error').textContent = '';
-};
-window.tryAdminLogin = async function() {
-  const username = document.getElementById('admin-login-username').value.trim();
-  const pw       = document.getElementById('admin-login-pw').value;
-  const errEl    = document.getElementById('admin-login-error');
-  errEl.textContent = 'Checking…';
-  const ok = await checkAdminCredentials(username || '__legacy__', pw);
-  if (ok) {
-    currentAdminUser = username || 'Admin';
-    saveSession(username ? username.toLowerCase() : '__legacy__');
-    window.closeAdminLogin();
-    enterAdminMode(true);
-  } else {
-    errEl.textContent = 'Incorrect username or password.';
-    document.getElementById('admin-login-pw').value = '';
-    document.getElementById('admin-login-pw').focus();
-  }
-};
-
-function enterAdminMode(doRender) {
+function enterAdminMode() {
   isAdmin = true;
   previewingPublic = false;
   document.body.classList.remove('public-view');
@@ -1084,15 +997,7 @@ function enterAdminMode(doRender) {
   renderAdminUserList();
 }
 
-window.exitAdminMode = function() {
-  isAdmin = false;
-  currentAdminUser = null;
-  previewingPublic = false;
-  clearSession();
-  document.body.classList.add('public-view');
-  updateBanner();
-  renderAll();
-};
+window.exitAdminMode = function() { auth.logout(); };
 
 window.togglePublicPreview = function() {
   previewingPublic = !previewingPublic;
@@ -1591,7 +1496,7 @@ function toast(msg, type='') {
 document.getElementById('reset-modal').addEventListener('click',  e => { if (e.target === e.currentTarget) window.closeResetModal(); });
 document.getElementById('confirm-modal').addEventListener('click', e => { if (e.target === e.currentTarget) window.closeConfirm(); });
 document.getElementById('delete-modal').addEventListener('click', e => { if (e.target === e.currentTarget) window.closeDeleteModal(); });
-document.getElementById('admin-login-modal').addEventListener('click', e => { if (e.target === e.currentTarget) window.closeAdminLogin(); });
+
 
 </script>
 </body>

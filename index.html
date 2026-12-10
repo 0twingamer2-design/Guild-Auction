@@ -1421,24 +1421,6 @@
 
 </div>
 
-<!-- Password Modal -->
-<div class="modal-overlay" id="modal-overlay" onclick="closeModalOnBg(event)">
-  <div class="modal-box">
-    <button class="modal-close" onclick="closeModal()">✕</button>
-    <div class="modal-title">⚔ Admin Access</div>
-    <div class="modal-sub">Enter password to unlock configuration</div>
-    <input
-      type="password"
-      class="modal-input"
-      id="modal-pw-input"
-      placeholder="••••••••"
-      onkeydown="if(event.key==='Enter') submitPassword()"
-    >
-    <div class="modal-error" id="modal-error"></div>
-    <button class="modal-btn" onclick="submitPassword()">UNLOCK</button>
-  </div>
-</div>
-
 <script type="module">
 // ─────────────────────────────────────────────
 //  Firebase SDK (CDN module imports)
@@ -1446,6 +1428,7 @@
 import { initializeApp }                              from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import { getFirestore, doc, getDoc, setDoc, onSnapshot }
   from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import { createAuth } from './auth.js';
 
 const firebaseConfig = {
   apiKey:            "AIzaSyCsuRffnvtEBE04p3XkuXsmz9BrUaW8iSw",
@@ -1624,48 +1607,19 @@ window._REF_META   = REF_META;
 // ─────────────────────────────────────────────
 //  Password helpers  (Firestore-backed)
 // ─────────────────────────────────────────────
-async function getPassword() {
-  try {
-    const snap = await getDoc(REF_PW);
-    return snap.exists() ? snap.data().value : DEFAULT_PW;
-  } catch(e) { return DEFAULT_PW; }
-}
-
-const SESSION_KEY = 'rooc_admin_user';   // shared with queue.html / party.html
-function saveSession(u) { try { sessionStorage.setItem(SESSION_KEY, u); } catch(e) {} }
-function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch(e) {} }
-function getSession()   { try { return sessionStorage.getItem(SESSION_KEY); } catch(e) { return null; } }
-
 let adminUnlocked = false;
 
-window.openAdminModal = function() {
-  if (adminUnlocked) { lockAdmin(); return; }
-  document.getElementById('modal-overlay').classList.add('open');
-  document.getElementById('modal-pw-input').value = '';
-  document.getElementById('modal-error').textContent = '';
-  setTimeout(() => document.getElementById('modal-pw-input').focus(), 100);
-};
-
-window.closeModal = function() {
-  document.getElementById('modal-overlay').classList.remove('open');
-};
-
-window.closeModalOnBg = function(e) {
-  if (e.target === document.getElementById('modal-overlay')) window.closeModal();
-};
-
-window.submitPassword = async function() {
-  const val = document.getElementById('modal-pw-input').value;
-  const pw  = await getPassword();
-  if (val === pw) {
-    window.closeModal();
-    if (!getSession()) saveSession('__legacy__');
-    unlockAdmin();
-  } else {
-    document.getElementById('modal-error').textContent = '✕ Incorrect password';
-    document.getElementById('modal-pw-input').value = '';
-    document.getElementById('modal-pw-input').focus();
+const auth = createAuth({
+  db,
+  onChange: (u) => {
+    if (u) { if (!adminUnlocked) unlockAdmin(); }
+    else if (adminUnlocked) lockAdmin();
   }
+});
+
+window.openAdminModal = function() {
+  if (adminUnlocked) { auth.logout(); return; }
+  auth.openLogin();
 };
 
 function unlockAdmin() {
@@ -1682,7 +1636,6 @@ function unlockAdmin() {
 
 function lockAdmin() {
   adminUnlocked = false;
-  clearSession();
   document.getElementById('admin-panel').classList.remove('open');
   document.getElementById('admin-toggle-btn').textContent = '⚙ Admin';
   document.getElementById('admin-toggle-btn').classList.remove('active');
@@ -2409,17 +2362,6 @@ function renderTimestamp(ts) {
 //  On load: subscribe to Firestore for live updates
 // ─────────────────────────────────────────────
 window.addEventListener('DOMContentLoaded', () => {
-  // Restore shared admin session (from queue.html / party.html / previous visit)
-  (async () => {
-    const saved = getSession();
-    if (!saved) return;
-    if (saved === '__legacy__') { unlockAdmin(); return; }
-    try {
-      const a = await getDoc(doc(db, 'admins', saved.toLowerCase()));
-      if (a.exists()) unlockAdmin(); else clearSession();
-    } catch(e) { clearSession(); }
-  })();
-
   // Show a subtle loading indicator in the search hint
   const hint = document.querySelector('.search-hint');
   hint.textContent = '⏳ Connecting to cloud…';
